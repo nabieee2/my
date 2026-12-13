@@ -6,7 +6,6 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
 <title>현장 자재 재고조사 (모바일)</title>
-<!-- SheetJS: 엑셀 원본 서식 유지 읽기/쓰기 -->
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <style>
 :root {
@@ -33,7 +32,6 @@ overscroll-behavior-y: contain;
 }
 body { padding-bottom: 84px; }
 
-/* 상단 헤더 */
 .topbar {
 position: sticky; top: 0; z-index: 40;
 background: var(--dark); color: #fff;
@@ -68,7 +66,6 @@ background: var(--dark2); color: #38bdf8; font-weight: 800;
 padding: 3px 8px; border-radius: 999px; white-space: nowrap; font-size: 12px;
 }
 
-/* 분류 영역 */
 .cat-bar {
 background: var(--dark2); padding: 8px 10px; color: #fff;
 }
@@ -94,7 +91,6 @@ background: #334155; color: #e2e8f0; cursor: pointer;
 }
 .chip.active { background: var(--primary); color: #fff; }
 
-/* 검색 & 상태 필터 */
 .filter-box {
 background: #fff; padding: 8px 10px; border-bottom: 1px solid var(--border);
 }
@@ -118,7 +114,6 @@ text-align: center; cursor: pointer;
 }
 .st-tab.active { background: #dbeafe; border-color: var(--primary); color: var(--primary); }
 
-/* 자재 카드 (핵심 조사 영역) */
 .card {
 margin: 10px; background: var(--card); border-radius: 12px;
 padding: 12px; box-shadow: 0 2px 8px rgba(15,23,42,0.08);
@@ -160,7 +155,6 @@ font-size: 16px; font-weight: 800; color: #1e293b; line-height: 1.3;
 margin-top: 2px; word-break: break-all;
 }
 
-/* 수량 2열 + 위치 박스 */
 .qty-grid {
 display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px;
 }
@@ -195,7 +189,6 @@ text-align: right; font-size: 12px; font-weight: 800; color: var(--green);
 min-height: 18px; margin-top: 5px;
 }
 
-/* 자재 목록 (빠른 점프용) */
 .list-section {
 margin: 10px; background: #fff; border-radius: 12px;
 border: 1px solid #e2e8f0; overflow: hidden;
@@ -226,7 +219,6 @@ white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px;
 .lr-st { font-size: 11px; font-weight: 800; }
 .lr-qty { font-size: 13px; font-weight: 900; margin-top: 2px; }
 
-/* 하단 고정 엄지 액션 바 */
 .bottom-bar {
 position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
 background: var(--dark); padding: 8px;
@@ -243,7 +235,6 @@ display: flex; flex-direction: column; align-items: center; justify-content: cen
 .act-match { background: var(--green); font-size: 18px; }
 .act-num { background: var(--orange); font-size: 18px; }
 
-/* 모달 공통 */
 .modal-bg {
 display: none; position: fixed; inset: 0; z-index: 100;
 background: rgba(15, 23, 42, 0.72);
@@ -260,7 +251,6 @@ font-size: 16px; font-weight: 800; display: flex; justify-content: space-between
 }
 .modal-body { padding: 12px; overflow-y: auto; flex: 1; }
 
-/* 대형 숫자패드 */
 .numpad-box { background: var(--dark); color: #fff; }
 .np-info { text-align: center; padding: 6px 10px; }
 .np-title { font-size: 15px; font-weight: 800; color: #f8fafc; }
@@ -282,7 +272,6 @@ background: #334155; color: #fff;
 .np-cancel { background: #64748b; color: #fff; font-size: 17px; }
 .np-ok { background: var(--green); color: #fff; font-size: 19px; grid-column: span 2; }
 
-/* 요약 카드 그리드 */
 .sum-cards {
 display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px;
 }
@@ -297,7 +286,6 @@ width: 100%; border: none; border-radius: 9px; padding: 13px;
 font-size: 15px; font-weight: 800; color: #fff; cursor: pointer;
 }
 
-/* 안내 화면 */
 .empty-guide {
 margin: 20px 12px; background: #fff; border-radius: 12px; padding: 24px 16px;
 text-align: center; border: 2px dashed #94a3b8;
@@ -308,10 +296,8 @@ text-align: center; border: 2px dashed #94a3b8;
 </head>
 <body>
 
-<!-- 숨김 파일 입력 -->
 <input type="file" id="excelFileInput" accept=".xlsx,.xls" style="display:none" />
 
-<!-- 1. 상단 헤더 -->
 <header class="topbar">
 <div class="topbar-row1">
 <div class="app-title">📦 자재 재고조사</div>
@@ -327,7 +313,6 @@ text-align: center; border: 2px dashed #94a3b8;
 </div>
 </header>
 
-<!-- 2. 동적 분류 바 -->
 <section class="cat-bar" id="catSection" style="display:none;">
 <div class="group-modes">
 <span>분류기준:</span>
@@ -338,7 +323,6 @@ text-align: center; border: 2px dashed #94a3b8;
 <div class="cat-chips" id="catChips"></div>
 </section>
 
-<!-- 3. 검색 및 상태 필터 -->
 <section class="filter-box" id="filterSection" style="display:none;">
 <div class="search-row">
 <input type="search" id="searchInput" class="search-input" placeholder="품명, 규격, 자재코드, 위치 검색..." />
@@ -352,7 +336,6 @@ text-align: center; border: 2px dashed #94a3b8;
 </div>
 </section>
 
-<!-- 초기 안내 -->
 <div class="empty-guide" id="emptyGuide">
 <h3>현장 자재 재고조사 모바일</h3>
 <p>상단 <b>[📂 엑셀열기]</b> 버튼을 눌러<br>재고 리스트 엑셀(.xlsx)을 불러오세요.<br><br>
@@ -362,7 +345,6 @@ text-align: center; border: 2px dashed #94a3b8;
 <button class="btn-top btn-blue" style="padding:12px 20px; font-size:15px;" onclick="document.getElementById('excelFileInput').click()">📂 엑셀 파일 선택하기</button>
 </div>
 
-<!-- 4. 현재 자재 상세 카드 -->
 <main class="card" id="mainCard" style="display:none;">
 <div class="card-top">
 <div>
@@ -408,7 +390,6 @@ text-align: center; border: 2px dashed #94a3b8;
 <div class="toast" id="toastMsg"></div>
 </main>
 
-<!-- 5. 자재 목록 (터치 이동) -->
 <section class="list-section" id="listSection" style="display:none;">
 <div class="list-header">
 <span>자재 목록 (터치하여 바로 이동)</span>
@@ -417,7 +398,6 @@ text-align: center; border: 2px dashed #94a3b8;
 <div class="item-list" id="itemList"></div>
 </section>
 
-<!-- 6. 하단 고정 대형 터치 버튼 -->
 <footer class="bottom-bar" id="bottomBar" style="display:none;">
 <button class="btn-act act-nav" id="btnPrev">◀ 이전</button>
 <button class="btn-act act-match" id="btnMatch">✔ 일치</button>
@@ -425,7 +405,6 @@ text-align: center; border: 2px dashed #94a3b8;
 <button class="btn-act act-nav" id="btnNext">다음 ▶</button>
 </footer>
 
-<!-- [모달 1] 대형 숫자패드 -->
 <div class="modal-bg" id="numpadModal">
 <div class="modal-box numpad-box">
 <div class="modal-head">
@@ -458,7 +437,6 @@ text-align: center; border: 2px dashed #94a3b8;
 </div>
 </div>
 
-<!-- [모달 2] 조사 결과 요약 및 완료 다운로드 -->
 <div class="modal-bg" id="summaryModal">
 <div class="modal-box">
 <div class="modal-head">
@@ -479,7 +457,6 @@ text-align: center; border: 2px dashed #94a3b8;
 </div>
 </div>
 
-<!-- [모달 3] 날짜별 기록 선택 -->
 <div class="modal-bg" id="historyModal">
 <div class="modal-box">
 <div class="modal-head">
@@ -493,9 +470,6 @@ text-align: center; border: 2px dashed #94a3b8;
 </div>
 
 <script>
-// ============================================================================
-// 1. 엑셀 헤더 자동 탐지 (V3.py와 동일한 후보군 및 우선순위)
-// ============================================================================
 const HEADER_CANDIDATES = {
 code: ["자재코드", "품목코드", "코드", "자재번호", "PART NO", "CODE"],
 equip: ["설비명", "설비", "라인", "호기", "EQUIPMENT", "LINE"],
@@ -564,9 +538,6 @@ if (bestMap[k] === undefined) bestMap[k] = defC;
 return { headerRow, colMap: bestMap };
 }
 
-// ============================================================================
-// 2. IndexedDB 로컬 데이터베이스 (오프라인 영구 저장)
-// ============================================================================
 const DB_NAME = "MobileInventoryAuditDB_V1";
 const DB_VER = 1;
 let idb = null;
@@ -621,15 +592,12 @@ req.onerror = () => reject(req.error);
 });
 }
 
-// ============================================================================
-// 3. 앱 상태 변수
-// ============================================================================
 let currentSession = null;
 let filteredItems = [];
 let currentIndex = 0;
-let groupMode = "category"; // category | equip | location
+let groupMode = "category";
 let selectedGroup = "전체";
-let statusFilter = "ALL"; // ALL | UNCHECKED | RECHECK | DIFF
+let statusFilter = "ALL";
 let searchKeyword = "";
 let npStr = "";
 
@@ -651,9 +619,6 @@ el._timer = setTimeout(() => { el.textContent = ""; }, 2200);
 function openModal(id) { document.getElementById(id).classList.add("open"); }
 function closeModal(id) { document.getElementById(id).classList.remove("open"); }
 
-// ============================================================================
-// 4. 엑셀 파일 업로드 및 파싱
-// ============================================================================
 document.getElementById("btnImport").addEventListener("click", () => {
 document.getElementById("excelFileInput").click();
 });
@@ -726,7 +691,7 @@ startDate,
 completedDate: null,
 status: "IN_PROGRESS",
 originalFilename: file.name,
-rawBuffer: buf, // 원본 엑셀 바이너리 보관
+rawBuffer: buf,
 sheetName,
 colMap,
 items
@@ -743,9 +708,6 @@ e.target.value = "";
 }
 });
 
-// ============================================================================
-// 5. 세션 로드 및 UI 렌더링
-// ============================================================================
 async function loadSession(sess) {
 currentSession = sess;
 document.getElementById("emptyGuide").style.display = "none";
@@ -898,7 +860,7 @@ if (it.detailName && it.modelName) subParts.push(it.modelName);
 if (it.newLocation) subParts.push(위치:${it.newLocation}`);
 
 row.innerHTML = &lt;div class="lr-main"&gt; &lt;div class="lr-name"&gt;${escapeHtml(title)}</div>
-<div class="lr-sub">{st.color}">{st.qty}</div>
+<div class="lr-sub">{st.color}">{escapeHtml(st.qty)}</div>
 </div>
 `;
 row.onclick = () => selectIndex(idx);
@@ -951,7 +913,6 @@ actEl.style.color = "#1d4ed8";
 }
 }
 
-// 목록 하이라이트 동기화
 document.querySelectorAll("#itemList .list-row").forEach((el, i) => {
 el.classList.toggle("selected", i === currentIndex);
 if (i === currentIndex) el.scrollIntoView({ block: "nearest" });
@@ -967,9 +928,6 @@ const pct = total ? ((done / total) * 100).toFixed(1) : "0.0";
 const extra = recheck > 0 ? | 재확인 ${recheck}: ""; document.getElementById("progressText").textContent = ``${done}/${total} (${pct}%)${extra}`;
 }
 
-// ============================================================================
-// 6. 자동 저장 및 상태 전환 액션
-// ============================================================================
 async function persistSession(toastText) {
 if (!currentSession) return;
 await dbPutSession(currentSession);
@@ -1061,9 +1019,6 @@ document.getElementById("btnNext").addEventListener("click", () => {
 if (currentIndex + 1 < filteredItems.length) selectIndex(currentIndex + 1);
 });
 
-// ============================================================================
-// 7. 대형 숫자패드 제어
-// ============================================================================
 document.getElementById("btnNumpad").addEventListener("click", () => {
 if (!filteredItems.length) return;
 syncLocAndNoteFromInputs();
@@ -1097,9 +1052,6 @@ closeModal("numpadModal");
 await afterItemAction(it, ✔ [실재고 ${val}개] 저장됨`, true);
 });
 
-// ============================================================================
-// 8. 결과 요약 / 미조사·재확인 목록 / 원본 서식 유지 엑셀 다운로드
-// ============================================================================
 document.getElementById("btnSummary").addEventListener("click", () => {
 if (!currentSession) { alert("먼저 엑셀 파일을 열어주세요."); return; }
 syncLocAndNoteFromInputs();
@@ -1142,7 +1094,7 @@ cards.forEach(c => {
 const b = document.createElement("button");
 b.className = "sum-card";
 b.style.background = c.bg;
-b.innerHTML = ``${c.label}<b>${c.cnt}개&lt;/b>;
+b.innerHTML = ``${escapeHtml(c.label)}<b>${c.cnt}개&lt;/b>;
 b.onclick = () => renderSummaryModal(c.key);
 cardsEl.appendChild(b);
 });
@@ -1155,9 +1107,9 @@ listEl.innerHTML = "";
 target.forEach(it => {
 const st = getRowStatusInfo(it);
 const row = document.createElement("div");
-row.className = list-row${st.cls}; row.innerHTML =
+row.className = list-row${st.cls}; const title = it.detailName || it.modelName || "(품명없음)"; row.innerHTML =
 <div class="lr-main">
-<div class="lr-name">{escapeHtml(it.category)} | 위치:{st.color}">{st.qty}</div>
+<div class="lr-name">{escapeHtml(it.category)} | 위치:{st.color}">{escapeHtml(st.qty)}</div>
 </div>
 `;
 row.onclick = () => {
@@ -1182,12 +1134,10 @@ const { qty: cQty, note: cNote, location: cLoc } = currentSession.colMap;
 
 for (const it of currentSession.items) {
 const r = it.rowIdx;
-// 수량 반영
 const finalQty = (it.actualQty !== null && it.auditStatus !== "UNCHECKED") ? it.actualQty : it.bookQty;
 const qtyRef = XLSX.utils.encode_cell({ r, c: cQty });
 ws[qtyRef] = Object.assign(ws[qtyRef] || {}, { t: "n", v: finalQty });
 
-// 비고 반영
 let noteVal = (it.newNote || "").trim();
 if (it.auditStatus === "RECHECK" && !noteVal.includes("[재확인필요]")) {
 noteVal = [재확인필요] ${noteVal}`.trim();
@@ -1195,7 +1145,6 @@ noteVal = [재확인필요] ${noteVal}`.trim();
 const noteRef = XLSX.utils.encode_cell({ r, c: cNote });
 ws[noteRef] = Object.assign(ws[noteRef] || {}, { t: "s", v: noteVal });
 
-// 보관위치 반영
 const locVal = (it.newLocation || "").trim();
 const locRef = XLSX.utils.encode_cell({ r, c: cLoc });
 ws[locRef] = Object.assign(ws[locRef] || {}, { t: "s", v: locVal });
@@ -1220,15 +1169,11 @@ if (rccnt > 0 && !confirm('재확인 필요' 자재가${rccnt}개 있습니다. 
 currentSession.status = "COMPLETED";
 currentSession.completedDate = todayStr();
 await dbPutSession(currentSession);
-document.getElementById("sessionInfoText").textContent =
-[완료(${currentSession.completedDate})] {currentSession.originalFilename}`;
+document.getElementById("sessionInfoText").textContent = [완료(${currentSession.completedDate})] ${currentSession.originalFilename};
 closeModal("summaryModal");
 downloadUpdatedExcel(true);
 });
 
-// ============================================================================
-// 9. 과거 / 진행중 회차 목록
-// ============================================================================
 document.getElementById("btnHistory").addEventListener("click", async () => {
 const list = await dbGetAllSessions();
 const box = document.getElementById("historyList");
@@ -1241,7 +1186,9 @@ const div = document.createElement("div");
 div.className = "list-row";
 const st = s.status === "COMPLETED" ? 완료(${s.completedDate}): "진행중"; div.innerHTML =
 <div class="lr-main">
-<div class="lr-name">${escapeHtml(s.title)}&lt;/div&gt; &lt;div class="lr-sub"&gt;시작일: ${s.startDate} | 총 ${s.items.length}개&lt;/div&gt; &lt;/div&gt; &lt;div class="lr-right"&gt; &lt;div class="lr-st" style="color:${s.status === 'COMPLETED' ? '#15803d' : '#2563eb'}">${st}&lt;/div&gt; &lt;/div&gt;;
+<div class="lr-name">{escapeHtml(s.startDate)} | 총 {s.status === 'COMPLETED' ? '#15803d' : '#2563eb'}">${escapeHtml(st)}</div>
+</div>
+`;
 div.onclick = async () => {
 const full = await dbGetSession(s.id);
 closeModal("historyModal");
@@ -1259,7 +1206,6 @@ return String(str || "").replace(/[&<>"']/g, m => ({
 }[m]));
 }
 
-// 앱 시작 시 가장 최근 진행중 회차 자동 복원
 (async function init() {
 await openDB();
 const all = await dbGetAllSessions();
