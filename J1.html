@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
-<title>현장 자재 재고조사 (모바일)</title>
-<!-- SheetJS: 엑셀 읽기/쓰기 라이브러리 -->
+<title>현장 자재 재고조사 (모바일 한손형)</title>
+<!-- SheetJS CDN: 엑셀(.xlsx) 원본 읽기 및 서식 유지 저장 -->
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <style>
 :root {
-  --bg: #f1f5f9;
+  --bg: #eef2f6;
   --card: #ffffff;
   --dark: #0f172a;
   --dark2: #1e293b;
@@ -24,493 +24,1144 @@
   --text: #0f172a;
   --muted: #64748b;
 }
-* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body {
-  margin: 0; padding: 0;
-  background: var(--bg); color: var(--text);
-  font-family: 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  overscroll-behavior-y: contain;
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
 }
-body { padding-bottom: 84px; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  overflow-x: hidden;
+  user-select: none;
+}
+
+/* 메인 앱 컨테이너: 키보드 오픈 시에도 화면이 찌그러지지 않는 min-height 구조 */
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  width: 100%;
+  max-width: 540px;
+  margin: 0 auto;
+  background: var(--bg);
+  padding-bottom: 76px;
+}
 
 /* 1. 상단 고정 헤더 */
 .topbar {
-  position: sticky; top: 0; z-index: 40;
-  background: var(--dark); color: #fff;
+  position: sticky;
+  top: 0;
+  background: var(--dark);
+  color: #fff;
   padding: 8px 10px;
-  box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+  z-index: 25;
 }
-.topbar-row1 {
-  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+.brand-box {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
 }
 .app-title {
-  font-size: 15px; font-weight: 800; color: #38bdf8; white-space: nowrap;
-}
-.top-btns { display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
-.btn-top {
-  border: none; border-radius: 6px; padding: 7px 9px;
-  font-size: 12px; font-weight: 700; color: #fff; cursor: pointer;
+  font-size: 15px;
+  font-weight: 900;
+  color: #38bdf8;
   white-space: nowrap;
 }
-.btn-blue { background: var(--primary); }
-.btn-slate { background: #334155; }
-.btn-green { background: var(--green); }
-.btn-amber { background: var(--amber); }
-
-.topbar-row2 {
-  margin-top: 6px; display: flex; align-items: center; justify-content: space-between;
-  font-size: 12px; color: #cbd5e1; gap: 6px;
-}
-.session-name {
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1;
-}
 .progress-pill {
-  background: var(--dark2); color: #38bdf8; font-weight: 800;
-  padding: 3px 8px; border-radius: 999px; white-space: nowrap; font-size: 12px;
+  background: var(--dark2);
+  color: #e2e8f0;
+  border: 1px solid #334155;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
 }
+.top-btns {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.btn-top {
+  border: none;
+  border-radius: 7px;
+  padding: 7px 8px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #fff;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.btn-top:active { transform: scale(0.96); }
+.btn-slate { background: #334155; }
+.btn-blue { background: var(--primary); }
+.btn-green { background: var(--green); }
 
-/* 2. 동적 분류 영역 */
-.cat-bar {
-  background: var(--dark2); padding: 8px 10px; color: #fff;
+/* 2. 가로 스크롤 분류 & 상태 필터 스트립 */
+.filter-strip {
+  background: var(--dark2);
+  padding: 6px 8px 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  z-index: 15;
 }
-.group-modes {
-  display: flex; gap: 6px; margin-bottom: 7px; align-items: center;
-}
-.group-modes span { font-size: 11px; color: #94a3b8; font-weight: 700; }
-.mode-btn {
-  border: 1px solid #475569; background: transparent; color: #e2e8f0;
-  border-radius: 5px; padding: 4px 8px; font-size: 11px; font-weight: 700; cursor: pointer;
-}
-.mode-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
-
-.cat-chips {
-  display: flex; gap: 6px; overflow-x: auto; padding-bottom: 3px;
+.strip-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow-x: auto;
   scrollbar-width: none;
 }
-.cat-chips::-webkit-scrollbar { display: none; }
-.chip {
-  flex: 0 0 auto; border: none; border-radius: 7px;
-  padding: 7px 11px; font-size: 12px; font-weight: 700;
-  background: #334155; color: #e2e8f0; cursor: pointer;
-}
-.chip.active { background: var(--primary); color: #fff; }
+.strip-row::-webkit-scrollbar { display: none; }
 
-/* 3. 검색 & 상태 필터 */
-.filter-box {
-  background: #fff; padding: 8px 10px; border-bottom: 1px solid var(--border);
+.mode-pill {
+  flex: 0 0 auto;
+  border: 1px solid #475569;
+  background: transparent;
+  color: #cbd5e1;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
 }
-.search-row { display: flex; gap: 6px; }
-.search-input {
-  flex: 1; height: 38px; border: 1.5px solid var(--border); border-radius: 8px;
-  padding: 0 10px; font-size: 15px; outline: none;
+.mode-pill.active {
+  background: #0284c7;
+  border-color: #38bdf8;
+  color: #fff;
 }
-.search-input:focus { border-color: var(--primary); }
-.btn-clear {
-  background: #e2e8f0; border: none; border-radius: 8px; padding: 0 12px;
-  font-weight: 700; font-size: 13px; color: var(--dark); cursor: pointer;
-}
-.status-tabs {
-  display: flex; gap: 5px; margin-top: 7px; align-items: center;
-}
-.st-tab {
-  flex: 1; border: 1px solid var(--border); background: #f8fafc;
-  border-radius: 6px; padding: 6px 2px; font-size: 12px; font-weight: 800;
-  text-align: center; cursor: pointer;
-}
-.st-tab.active { background: #dbeafe; border-color: var(--primary); color: var(--primary); }
 
-/* 4. 자재 카드 */
-.card {
-  margin: 10px; background: var(--card); border-radius: 12px;
-  padding: 12px; box-shadow: 0 2px 8px rgba(15,23,42,0.08);
-  border: 1px solid #e2e8f0;
+.st-pill {
+  flex: 0 0 auto;
+  border: 1px solid #475569;
+  background: #0f172a;
+  color: #e2e8f0;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
 }
-.card-top {
-  display: flex; align-items: center; justify-content: space-between; gap: 6px;
-  padding-bottom: 8px; border-bottom: 1px solid #f1f5f9;
+.st-pill.active {
+  background: #f8fafc;
+  color: #0f172a;
+  border-color: #fff;
 }
-.pos-num { font-size: 15px; font-weight: 900; color: var(--primary); }
-.badge {
-  font-size: 12px; font-weight: 800; padding: 4px 9px; border-radius: 6px;
-}
-.badge-unchecked { background: #fef3c7; color: #b45309; }
-.badge-match { background: #dcfce7; color: #15803d; }
-.badge-short { background: #fee2e2; color: #dc2626; }
-.badge-excess { background: #dbeafe; color: #1d4ed8; }
-.badge-recheck { background: #ede9fe; color: #6d28d9; }
 
-.card-quick-actions { display: flex; gap: 5px; }
+.group-chip {
+  flex: 0 0 auto;
+  border: none;
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 800;
+  background: #334155;
+  color: #e2e8f0;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.group-chip.active {
+  background: var(--primary);
+  color: #fff;
+  box-shadow: 0 0 0 1.5px #93c5fd;
+}
+.chip-rem {
+  background: rgba(15, 23, 42, 0.45);
+  color: #fde047;
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 999px;
+}
+
+/* 3. 초기 시작 화면 */
+.welcome-wrap {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 16px;
+}
+.welcome-card {
+  background: #fff;
+  border-radius: 16px;
+  padding: 22px 18px;
+  text-align: center;
+  border: 2px dashed #94a3b8;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+}
+.welcome-card h2 {
+  margin: 0 0 8px;
+  font-size: 19px;
+  font-weight: 900;
+  color: var(--dark);
+}
+.welcome-card p {
+  margin: 0 0 18px;
+  font-size: 13px;
+  color: #475569;
+  line-height: 1.55;
+}
+.welcome-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.btn-hero {
+  width: 100%;
+  border: none;
+  border-radius: 12px;
+  padding: 15px 14px;
+  font-size: 15px;
+  font-weight: 900;
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 3px 8px rgba(0,0,0,0.15);
+}
+.btn-hero:active { transform: scale(0.98); }
+
+/* 4. 중앙 메인 재고조사 카드 */
+.audit-stage {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+}
+.audit-card {
+  flex: 1 1 auto;
+  background: var(--card);
+  border-radius: 14px;
+  padding: 11px 12px;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
+  border: 1px solid #cbd5e1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  touch-action: pan-y;
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid #e2e8f0;
+}
+.pos-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pos-num {
+  font-size: 15px;
+  font-weight: 900;
+  color: var(--primary);
+}
+.st-badge {
+  font-size: 11.5px;
+  font-weight: 900;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+.b-unchecked { background: #fef3c7; color: #b45309; }
+.b-match { background: #dcfce7; color: #15803d; }
+.b-short { background: #fee2e2; color: #dc2626; }
+.b-excess { background: #dbeafe; color: #1d4ed8; }
+.b-recheck { background: #ede9fe; color: #6d28d9; }
+
+.head-btns {
+  display: flex;
+  gap: 4px;
+}
 .btn-mini {
-  border: none; border-radius: 6px; padding: 6px 8px;
-  font-size: 11px; font-weight: 800; cursor: pointer;
-}
-.btn-recheck { background: #ede9fe; color: #6d28d9; }
-.btn-reset { background: #e2e8f0; color: #334155; }
-
-.meta-line {
-  font-size: 12px; color: #475569; font-weight: 700; margin-top: 8px;
-  line-height: 1.4;
-}
-.field-label { font-size: 11px; color: var(--muted); font-weight: 700; margin-top: 8px; }
-.detail-title {
-  font-size: 20px; font-weight: 900; color: var(--dark); line-height: 1.3;
-  margin-top: 2px; word-break: break-all;
-}
-.model-title {
-  font-size: 16px; font-weight: 800; color: #1e293b; line-height: 1.3;
-  margin-top: 2px; word-break: break-all;
-}
-
-.qty-grid {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px;
-}
-.qty-box {
-  border-radius: 10px; padding: 10px 8px; text-align: center;
-}
-.box-book { background: #eff6ff; border: 2px solid #93c5fd; }
-.box-act { background: #f0fdf4; border: 2px solid #86efac; }
-.qty-lbl { font-size: 12px; font-weight: 800; }
-.box-book .qty-lbl { color: #1d4ed8; }
-.box-act .qty-lbl { color: #15803d; }
-.qty-val { font-size: 28px; font-weight: 900; margin-top: 2px; }
-.box-book .qty-val { color: #1e3a8a; }
-
-.input-row {
-  display: flex; align-items: center; gap: 6px; margin-top: 9px;
-  background: #f8fafc; border: 1px solid var(--border); border-radius: 8px;
+  border: none;
+  border-radius: 7px;
   padding: 6px 8px;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
 }
-.input-row label { font-size: 12px; font-weight: 800; color: #334155; white-space: nowrap; }
-.input-row input {
-  flex: 1; border: 1px solid #cbd5e1; border-radius: 6px; height: 34px;
-  padding: 0 8px; font-size: 15px; font-weight: 700; background: #fff; min-width: 0;
-}
-.btn-loc-del {
-  background: #e2e8f0; border: none; border-radius: 6px; height: 34px; padding: 0 9px;
-  font-size: 12px; font-weight: 700; color: #334155; cursor: pointer;
+.btn-mini:active { transform: scale(0.95); }
+.mini-recheck { background: #ede9fe; color: #6d28d9; }
+.mini-reset { background: #e2e8f0; color: #334155; }
+
+.meta-tags {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #475569;
+  background: #f8fafc;
+  padding: 5px 8px;
+  border-radius: 7px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.toast {
-  text-align: right; font-size: 12px; font-weight: 800; color: var(--green);
-  min-height: 18px; margin-top: 5px;
+.item-titles {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+}
+.lbl-tiny {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--muted);
+}
+.title-detail {
+  font-size: clamp(18px, 5vw, 22px);
+  font-weight: 900;
+  color: var(--dark);
+  line-height: 1.28;
+  word-break: break-word;
+}
+.title-model {
+  font-size: clamp(14px, 4vw, 16.5px);
+  font-weight: 800;
+  color: #334155;
+  line-height: 1.28;
+  word-break: break-word;
 }
 
-/* 5. 자재 목록 */
-.list-section {
-  margin: 10px; background: #fff; border-radius: 12px;
-  border: 1px solid #e2e8f0; overflow: hidden;
+/* 2열 수량 비교 카드 + 인라인 -1/+1 미세조정 */
+.qty-row {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 8px;
 }
-.list-header {
-  background: #e2e8f0; padding: 8px 12px; font-size: 13px; font-weight: 800;
-  display: flex; justify-content: space-between; align-items: center;
+.q-box {
+  border-radius: 12px;
+  padding: 10px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
 }
-.item-list { max-height: 300px; overflow-y: auto; }
+.q-book {
+  background: #eff6ff;
+  border: 2px solid #93c5fd;
+}
+.q-act {
+  background: #f0fdf4;
+  border: 2px solid #86efac;
+}
+.q-act.is-short { background: #fef2f2; border-color: #fca5a5; }
+.q-act.is-excess { background: #eff6ff; border-color: #93c5fd; }
+.q-act.is-recheck { background: #f5f3ff; border-color: #c4b5fd; }
+
+.q-lbl {
+  font-size: 11.5px;
+  font-weight: 900;
+}
+.q-book .q-lbl { color: #1d4ed8; }
+.q-act .q-lbl { color: #15803d; }
+
+.q-num {
+  font-size: clamp(25px, 6.8vw, 31px);
+  font-weight: 900;
+  line-height: 1.1;
+  margin-top: 2px;
+}
+.q-book .q-num { color: #1e3a8a; }
+
+.act-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 4px;
+  margin-top: 2px;
+}
+.btn-step {
+  width: 38px;
+  height: 38px;
+  border: none;
+  border-radius: 9px;
+  background: #e2e8f0;
+  color: #0f172a;
+  font-size: 16px;
+  font-weight: 900;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.btn-step:active { background: #94a3b8; color: #fff; transform: scale(0.94); }
+
+/* 키보드 가림 방지용 탭 버튼형 보관위치 & 비고 카드 */
+.fields-compact {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tap-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: #f8fafc;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 9px 10px;
+  cursor: pointer;
+  min-height: 44px;
+}
+.tap-field:active {
+  background: #eff6ff;
+  border-color: var(--primary);
+}
+.tap-field-left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex: 1;
+}
+.tap-lbl {
+  font-size: 12px;
+  font-weight: 900;
+  color: #334155;
+  white-space: nowrap;
+}
+.tap-val {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--dark);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+.tap-val.is-placeholder {
+  color: #94a3b8;
+  font-weight: 700;
+}
+.tap-field-right {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.edit-pill {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--primary);
+  background: #dbeafe;
+  padding: 3px 7px;
+  border-radius: 6px;
+}
+.btn-x {
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 7px;
+  background: #e2e8f0;
+  color: #475569;
+  font-size: 14px;
+  font-weight: 900;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.btn-x:active { background: #cbd5e1; }
+
+/* 플로팅 토스트 메시지 */
+.toast-banner {
+  position: fixed;
+  top: 52px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(15, 23, 42, 0.92);
+  color: #4ade80;
+  font-size: 12.5px;
+  font-weight: 800;
+  padding: 7px 14px;
+  border-radius: 999px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+  z-index: 140;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+  white-space: nowrap;
+}
+.toast-banner.show { opacity: 1; }
+
+/* 5. 하단 고정 엄지 액션 바 */
+.thumb-bar {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 540px;
+  height: 68px;
+  background: var(--dark);
+  padding: 6px 8px;
+  display: flex;
+  gap: 6px;
+  box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.25);
+  z-index: 30;
+}
+.t-btn {
+  border: none;
+  border-radius: 12px;
+  height: 100%;
+  color: #fff;
+  font-weight: 900;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.15;
+}
+.t-btn:active { transform: scale(0.96); }
+.t-prev, .t-next {
+  width: 16%;
+  background: #334155;
+  font-size: 13px;
+}
+.t-match {
+  width: 42%;
+  background: var(--green);
+  font-size: 17px;
+}
+.t-match small {
+  font-size: 10.5px;
+  font-weight: 700;
+  opacity: 0.92;
+}
+.t-num {
+  width: 26%;
+  background: var(--orange);
+  font-size: 15px;
+}
+
+/* 바텀시트 모달 공통 */
+.sheet-bg {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(15, 23, 42, 0.72);
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.sheet-bg.open { display: flex; }
+
+.sheet-box {
+  background: #fff;
+  width: 100%;
+  max-width: 540px;
+  margin: 0 auto;
+  max-height: 88dvh;
+  border-radius: 18px 18px 0 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  animation: slideUp 0.18s ease-out;
+}
+@keyframes slideUp {
+  from { transform: translateY(24px); opacity: 0.6; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+/* 상단 고정(Top-Anchored) 입력 모달: 모바일 가상 키보드가 올라와도 100% 보임 */
+.top-modal-bg {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: rgba(15, 23, 42, 0.78);
+  align-items: flex-start;
+  justify-content: center;
+  padding: 14px 12px;
+}
+.top-modal-bg.open { display: flex; }
+
+.top-modal-box {
+  background: #fff;
+  width: 100%;
+  max-width: 500px;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+  animation: slideDown 0.16s ease-out;
+}
+@keyframes slideDown {
+  from { transform: translateY(-16px); opacity: 0.7; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.sheet-head {
+  background: var(--dark);
+  color: #fff;
+  padding: 12px 14px;
+  font-size: 15px;
+  font-weight: 900;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.sheet-body {
+  padding: 12px 14px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.big-text-input {
+  width: 100%;
+  height: 48px;
+  border: 2px solid var(--primary);
+  border-radius: 10px;
+  padding: 0 12px;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--dark);
+  background: #fff;
+  outline: none;
+  user-select: text;
+}
+.preset-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.preset-chip {
+  border: 1px solid #cbd5e1;
+  background: #f1f5f9;
+  color: #1e293b;
+  border-radius: 8px;
+  padding: 7px 11px;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.preset-chip:active {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}
+.modal-btn-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* 검색/목록 시트 내부 */
+.search-bar {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.search-bar input {
+  flex: 1;
+  height: 40px;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  padding: 0 12px;
+  font-size: 15px;
+  font-weight: 700;
+  outline: none;
+  user-select: text;
+}
+.search-bar input:focus { border-color: var(--primary); }
+
+.list-container {
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  overflow: hidden;
+}
 .list-row {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  padding: 10px 12px; border-bottom: 1px solid #f1f5f9; cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid #f1f5f9;
+  cursor: pointer;
 }
+.list-row:last-child { border-bottom: none; }
 .list-row.selected { background: #dbeafe !important; }
 .list-row.st-MATCH { background: #f0fdf4; }
 .list-row.st-DIFF { background: #fef2f2; }
 .list-row.st-RECHECK { background: #f5f3ff; }
 .lr-main { flex: 1; min-width: 0; }
 .lr-name {
-  font-size: 14px; font-weight: 800; color: var(--dark);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--dark);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .lr-sub {
-  font-size: 12px; color: var(--muted);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 2px;
 }
 .lr-right { text-align: right; white-space: nowrap; }
 .lr-st { font-size: 11px; font-weight: 800; }
 .lr-qty { font-size: 13px; font-weight: 900; margin-top: 2px; }
 
-/* 6. 하단 고정 엄지 액션 바 */
-.bottom-bar {
-  position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
-  background: var(--dark); padding: 8px;
-  display: grid; grid-template-columns: 1fr 2.2fr 2.2fr 1fr; gap: 6px;
-  box-shadow: 0 -2px 10px rgba(0,0,0,0.25);
-}
-.btn-act {
-  border: none; border-radius: 10px; height: 56px;
-  color: #fff; font-weight: 900; cursor: pointer;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-}
-.btn-act:active { transform: scale(0.97); }
-.act-nav { background: #475569; font-size: 14px; }
-.act-match { background: var(--green); font-size: 18px; }
-.act-num { background: var(--orange); font-size: 18px; }
-
-/* 모달 공통 */
-.modal-bg {
-  display: none; position: fixed; inset: 0; z-index: 100;
-  background: rgba(15, 23, 42, 0.72);
-  align-items: center; justify-content: center; padding: 12px;
-}
-.modal-bg.open { display: flex; }
-.modal-box {
-  background: #fff; width: 100%; max-width: 460px; max-height: 90vh;
-  border-radius: 14px; overflow: hidden; display: flex; flex-direction: column;
-}
-.modal-head {
-  background: var(--dark); color: #fff; padding: 12px 14px;
-  font-size: 16px; font-weight: 800; display: flex; justify-content: space-between; align-items: center;
-}
-.modal-body { padding: 12px; overflow-y: auto; flex: 1; }
-
-/* 대형 숫자패드 */
-.numpad-box { background: var(--dark); color: #fff; }
-.np-info { text-align: center; padding: 6px 10px; }
-.np-title { font-size: 15px; font-weight: 800; color: #f8fafc; }
-.np-sub { font-size: 12px; color: #94a3b8; margin-top: 3px; }
+/* 대형 엄지 숫자패드 시트 */
+.numpad-sheet { background: var(--dark); color: #fff; }
+.np-info { text-align: center; margin-bottom: 6px; }
+.np-title { font-size: 15px; font-weight: 900; color: #f8fafc; }
+.np-sub { font-size: 12px; color: #94a3b8; margin-top: 2px; }
 .np-disp {
-  background: var(--dark2); color: #38bdf8; font-size: 36px; font-weight: 900;
-  text-align: right; padding: 10px 16px; border-radius: 10px; margin: 8px 0 12px;
+  background: var(--dark2);
+  color: #38bdf8;
+  font-size: 36px;
+  font-weight: 900;
+  text-align: right;
+  padding: 8px 14px;
+  border-radius: 10px;
+  margin-bottom: 8px;
+  border: 1px solid #334155;
 }
+.np-quick-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.np-qbtn {
+  height: 40px;
+  border: 1px solid #475569;
+  border-radius: 8px;
+  background: #1e293b;
+  color: #fde047;
+  font-size: 14px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.np-qbtn:active { background: #475569; }
+
 .np-grid {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
 }
 .np-key {
-  height: 58px; border: none; border-radius: 10px;
-  font-size: 22px; font-weight: 900; cursor: pointer;
-  background: #334155; color: #fff;
+  height: 54px;
+  border: none;
+  border-radius: 10px;
+  font-size: 22px;
+  font-weight: 900;
+  cursor: pointer;
+  background: #334155;
+  color: #fff;
 }
 .np-key:active { background: #64748b; }
-.np-fn { background: #475569; color: #fde047; font-size: 18px; }
-.np-cancel { background: #64748b; color: #fff; font-size: 17px; }
-.np-ok { background: var(--green); color: #fff; font-size: 19px; grid-column: span 2; }
+.np-fn { background: #475569; color: #fde047; font-size: 17px; }
+.np-cancel { background: #64748b; color: #fff; font-size: 16px; }
+.np-ok { background: var(--green); color: #fff; font-size: 18px; grid-column: span 2; }
 
 /* 요약 카드 그리드 */
 .sum-cards {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 10px;
 }
 .sum-card {
-  border: none; border-radius: 8px; padding: 8px 4px; color: #fff;
-  font-weight: 800; font-size: 12px; text-align: center; cursor: pointer;
+  border: none;
+  border-radius: 9px;
+  padding: 8px 4px;
+  color: #fff;
+  font-weight: 800;
+  font-size: 12px;
+  text-align: center;
+  cursor: pointer;
 }
 .sum-card b { display: block; font-size: 17px; margin-top: 2px; }
 .sum-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
 .btn-full {
-  width: 100%; border: none; border-radius: 9px; padding: 13px;
-  font-size: 15px; font-weight: 800; color: #fff; cursor: pointer;
+  width: 100%;
+  border: none;
+  border-radius: 10px;
+  padding: 13px;
+  font-size: 14.5px;
+  font-weight: 900;
+  color: #fff;
+  cursor: pointer;
 }
 
-/* 초기 안내 화면 */
-.empty-guide {
-  margin: 18px 12px; background: #fff; border-radius: 12px; padding: 22px 16px;
-  text-align: center; border: 2px dashed #94a3b8;
+/* 저장된 작업 기록 카드 & 이름변경/삭제 버튼 */
+.hist-card {
+  padding: 11px 12px;
+  border-bottom: 1px solid #e2e8f0;
+  background: #fff;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
-.empty-guide h3 { margin: 0 0 8px; font-size: 18px; }
-.empty-guide p { margin: 0 0 16px; font-size: 13px; color: #475569; line-height: 1.5; }
-.start-btn-group {
-  display: flex; flex-direction: column; gap: 10px; max-width: 320px; margin: 0 auto;
+.hist-card:last-child { border-bottom: none; }
+.hist-card.is-current {
+  background: #eff6ff;
+  border-left: 4px solid var(--primary);
+}
+.hist-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.hist-title {
+  font-size: 14.5px;
+  font-weight: 900;
+  color: var(--dark);
+  line-height: 1.35;
+  word-break: break-all;
+}
+.hist-badges {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  flex-shrink: 0;
+}
+.cur-tag {
+  background: var(--primary);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 900;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+.hist-actions {
+  display: flex;
+  gap: 6px;
+}
+.btn-hist-act {
+  flex: 1;
+  min-height: 38px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: #1e293b;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.btn-hist-act:active { transform: scale(0.97); }
+.btn-hist-del {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #dc2626;
 }
 </style>
 </head>
 <body>
 
-<!-- 모바일 파일 탐색기 회색 비활성화 방지를 위해 accept 제한 제거 -->
 <input type="file" id="excelFileInput" style="display:none" />
+<div class="toast-banner" id="toastBanner">저장되었습니다</div>
 
-<!-- 1. 상단 헤더 -->
-<header class="topbar">
-  <div class="topbar-row1">
-    <div class="app-title">📦 자재 재고조사</div>
-    <div class="top-btns">
-      <button class="btn-top btn-blue" id="btnImport">📂 엑셀열기</button>
-      <button class="btn-top btn-slate" id="btnHistory">🗂 기록</button>
-      <button class="btn-top btn-green" id="btnSummary">📊 요약/완료</button>
+<div class="app-shell">
+  <!-- 1. 상단 고정 헤더 -->
+  <header class="topbar">
+    <div class="brand-box">
+      <div class="app-title">📦 재고조사</div>
+      <div class="progress-pill" id="progressText">0/0 (0%)</div>
     </div>
-  </div>
-  <div class="topbar-row2">
-    <div class="session-name" id="sessionInfoText">불러온 엑셀 파일이 없습니다.</div>
-    <div class="progress-pill" id="progressText">0 / 0 (0.0%)</div>
-  </div>
-</header>
+    <div class="top-btns">
+      <button class="btn-top btn-blue" id="btnOpenMenu">📂 열기</button>
+      <button class="btn-top btn-slate" id="btnSearchSheet">🔍 목록/검색</button>
+      <button class="btn-top btn-green" id="btnSummarySheet">📊 요약/완료</button>
+    </div>
+  </header>
 
-<!-- 2. 동적 분류 바 -->
-<section class="cat-bar" id="catSection" style="display:none;">
-  <div class="group-modes">
-    <span>분류기준:</span>
-    <button class="mode-btn active" data-mode="category">자재명별</button>
-    <button class="mode-btn" data-mode="equip">설비명별</button>
-    <button class="mode-btn" data-mode="location">보관위치별</button>
-  </div>
-  <div class="cat-chips" id="catChips"></div>
-</section>
+  <!-- 2. 가로 스크롤 분류 & 상태 필터 스트립 -->
+  <section class="filter-strip" id="filterStrip" style="display:none;">
+    <div class="strip-row">
+      <button class="mode-pill active" data-mode="category">자재명별</button>
+      <button class="mode-pill" data-mode="equip">설비명별</button>
+      <button class="mode-pill" data-mode="location">위치별</button>
+      <span style="color:#475569;">|</span>
+      <button class="st-pill active" data-st="ALL">전체</button>
+      <button class="st-pill" data-st="UNCHECKED">미조사</button>
+      <button class="st-pill" data-st="RECHECK">재확인</button>
+      <button class="st-pill" data-st="DIFF">차이</button>
+    </div>
+    <div class="strip-row" id="groupChipsRow"></div>
+  </section>
 
-<!-- 3. 검색 및 상태 필터 -->
-<section class="filter-box" id="filterSection" style="display:none;">
-  <div class="search-row">
-    <input type="search" id="searchInput" class="search-input" placeholder="품명, 규격, 자재코드, 위치 검색..." />
-    <button class="btn-clear" id="btnClearSearch">지움</button>
-  </div>
-  <div class="status-tabs">
-    <button class="st-tab active" data-st="ALL">전체</button>
-    <button class="st-tab" data-st="UNCHECKED" style="color:#b45309;">미조사</button>
-    <button class="st-tab" data-st="RECHECK" style="color:#7c3aed;">재확인</button>
-    <button class="st-tab" data-st="DIFF" style="color:#dc2626;">부족/초과</button>
-  </div>
-</section>
+  <!-- 3. 초기 시작 화면 -->
+  <main class="welcome-wrap" id="welcomeScreen">
+    <div class="welcome-card">
+      <h2>📱 현장 자재 재고조사</h2>
+      <p>한 손으로 빠르게 눌러서 처리하는 현장 전용 화면입니다.<br>
+      폰에 저장된 엑셀(.xlsx)을 불러오거나,<br>
+      <b>테스트 재고(20건: 센서·모터·소모품)</b>로 바로 체험해 보세요.</p>
+      <div class="welcome-actions">
+        <button class="btn-hero" style="background:#2563eb;" id="btnPickExcelHero">📂 내 폰 엑셀(.xlsx) 불러오기</button>
+        <button class="btn-hero" style="background:#16a34a;" id="btnStartTest20">🧪 테스트 재고(20건) 바로 시작</button>
+      </div>
+      <div id="welcomeStatus" style="margin-top:12px; font-size:12.5px; font-weight:800; color:#dc2626;"></div>
+    </div>
+  </main>
 
-<!-- 초기 안내 화면 -->
-<div class="empty-guide" id="emptyGuide">
-  <h3>현장 자재 재고조사 모바일</h3>
-  <p>폰에 있는 재고 리스트 엑셀(.xlsx)을 불러오거나,<br>기본 자재 리스트(424건)로 즉시 조사를 시작할 수 있습니다.<br><br>
-  • 열 위치 자동 인식 및 분류 버튼 자동 생성<br>
-  • 터치 즉시 폰 내부에 자동 저장 (오프라인 가능)<br>
-  • 완료 시 기존 엑셀 양식 그대로 다운로드</p>
-  <div class="start-btn-group">
-    <button class="btn-top btn-blue" style="padding:13px 18px; font-size:15px;" id="btnGuidePickExcel">📂 내 폰 엑셀 파일 열기</button>
-    <button class="btn-top btn-green" style="padding:13px 18px; font-size:15px;" id="btnLoadDefault424">⚡ 기본 자재 리스트(424건) 바로 열기</button>
-  </div>
-  <div id="loadStatusMsg" style="margin-top:12px; font-size:13px; font-weight:700; color:#dc2626; word-break:break-all;"></div>
+  <!-- 4. 중앙 메인 재고조사 카드 -->
+  <main class="audit-stage" id="auditStage" style="display:none;">
+    <div class="audit-card" id="swipeCard">
+      <!-- 카드 상단: 순번 / 상태 / 재확인·초기화 -->
+      <div class="card-head">
+        <div class="pos-wrap">
+          <span class="pos-num" id="cardPos">1 / 20</span>
+          <span class="st-badge b-unchecked" id="cardBadge">● 미조사</span>
+        </div>
+        <div class="head-btns">
+          <button class="btn-mini mini-recheck" id="btnRecheck">🚩 재확인</button>
+          <button class="btn-mini mini-reset" id="btnReset">↺ 초기화</button>
+        </div>
+      </div>
+
+      <!-- 설비 / 분류 / 메이커 / 자재코드 -->
+      <div class="meta-tags" id="cardMeta">-</div>
+
+      <!-- 품명 및 모델명(규격) -->
+      <div class="item-titles">
+        <div>
+          <div class="lbl-tiny">품명 (자재상세)</div>
+          <div class="title-detail" id="cardDetail">-</div>
+        </div>
+        <div style="margin-top:4px;">
+          <div class="lbl-tiny">규격 (모델명)</div>
+          <div class="title-model" id="cardModel">-</div>
+        </div>
+      </div>
+
+      <!-- 장부수량 vs 실재고 (+ 인라인 -1/+1 버튼) -->
+      <div class="qty-row">
+        <div class="q-box q-book">
+          <div class="q-lbl">장부수량</div>
+          <div class="q-num" id="cardBook">0</div>
+        </div>
+        <div class="q-box q-act" id="actBox">
+          <div class="q-lbl" id="actLbl">실재고</div>
+          <div class="act-controls">
+            <button class="btn-step" id="btnMinus1" aria-label="1 감소">-1</button>
+            <div class="q-num" id="cardActual" style="color:#94a3b8;">-</div>
+            <button class="btn-step" id="btnPlus1" aria-label="1 증가">+1</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 키보드 가림 방지 탭 입력 카드 (보관위치 & 비고) -->
+      <div class="fields-compact">
+        <div class="tap-field" id="tapLocBox">
+          <div class="tap-field-left">
+            <span class="tap-lbl">📍 보관위치</span>
+            <span class="tap-val is-placeholder" id="locDisplayText">터치하여 위치 입력</span>
+          </div>
+          <div class="tap-field-right">
+            <span class="edit-pill">수정</span>
+            <button type="button" class="btn-x" id="btnClearLoc" title="위치 지우기">×</button>
+          </div>
+        </div>
+
+        <div class="tap-field" id="tapNoteBox">
+          <div class="tap-field-left">
+            <span class="tap-lbl">📝 비고</span>
+            <span class="tap-val is-placeholder" id="noteDisplayText">터치하여 특이사항 입력</span>
+          </div>
+          <div class="tap-field-right">
+            <span class="edit-pill">수정</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- 5. 하단 고정 엄지 액션 바 -->
+  <footer class="thumb-bar" id="thumbBar" style="display:none;">
+    <button class="t-btn t-prev" id="btnPrev">◀<br>이전</button>
+    <button class="t-btn t-match" id="btnMatch">✔ 일치<small>저장 후 자동다음</small></button>
+    <button class="t-btn t-num" id="btnNumpad">🔢<br>수량입력</button>
+    <button class="t-btn t-next" id="btnNext">다음<br>▶</button>
+  </footer>
 </div>
 
-<!-- 4. 현재 자재 상세 카드 -->
-<main class="card" id="mainCard" style="display:none;">
-  <div class="card-top">
-    <div>
-      <span class="pos-num" id="cardPos">0 / 0</span>
-      <span class="badge badge-unchecked" id="cardBadge">● 미조사</span>
+<!-- [상단 고정 입력 모달] 키보드가 올라와도 화면 최상단에 100% 노출 -->
+<div class="top-modal-bg" id="fieldEditModal">
+  <div class="top-modal-box">
+    <div class="sheet-head">
+      <span id="fieldEditTitle">📍 보관위치 입력</span>
+      <button type="button" class="btn-top btn-slate" onclick="closeTopModal('fieldEditModal')">닫기</button>
     </div>
-    <div class="card-quick-actions">
-      <button class="btn-mini btn-recheck" id="btnRecheck">🚩 재확인</button>
-      <button class="btn-mini btn-reset" id="btnReset">↺ 미조사</button>
-    </div>
-  </div>
-
-  <div class="meta-line" id="cardMeta">-</div>
-
-  <div class="field-label">품명 (자재상세)</div>
-  <div class="detail-title" id="cardDetail">-</div>
-
-  <div class="field-label">규격 (모델명)</div>
-  <div class="model-title" id="cardModel">-</div>
-
-  <div class="qty-grid">
-    <div class="qty-box box-book">
-      <div class="qty-lbl">장부 수량</div>
-      <div class="qty-val" id="cardBook">0</div>
-    </div>
-    <div class="qty-box box-act">
-      <div class="qty-lbl">실재고</div>
-      <div class="qty-val" id="cardActual" style="color:#94a3b8;">미조사</div>
+    <div class="sheet-body">
+      <div id="fieldEditItemName" style="font-size:12px; font-weight:800; color:#475569; margin-bottom:8px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">-</div>
+      <input type="text" id="fieldEditInput" class="big-text-input" autocomplete="off" placeholder="내용을 입력하세요" />
+      <div class="preset-chips" id="presetChipsBox">
+        <button type="button" class="preset-chip" data-preset="렉-A-1">렉-A-1</button>
+        <button type="button" class="preset-chip" data-preset="렉-C-4">렉-C-4</button>
+        <button type="button" class="preset-chip" data-preset="SC01">SC01</button>
+        <button type="button" class="preset-chip" data-preset="사무실-1">사무실-1</button>
+        <button type="button" class="preset-chip" data-preset="X">X</button>
+      </div>
+      <div class="modal-btn-row">
+        <button type="button" class="btn-full" style="background:#64748b; flex:1;" id="btnFieldEditClear">지움</button>
+        <button type="button" class="btn-full" style="background:#16a34a; flex:2;" id="btnFieldEditSave">✔ 저장</button>
+      </div>
     </div>
   </div>
+</div>
 
-  <div class="input-row">
-    <label>📍 보관위치</label>
-    <input type="text" id="locInput" placeholder="보관위치 입력" />
-    <button class="btn-loc-del" id="btnDelLoc">삭제</button>
-  </div>
-
-  <div class="input-row">
-    <label>📝 비고</label>
-    <input type="text" id="noteInput" placeholder="특이사항/메모 입력" />
-  </div>
-
-  <div class="toast" id="toastMsg"></div>
-</main>
-
-<!-- 5. 자재 목록 (빠른 점프용) -->
-<section class="list-section" id="listSection" style="display:none;">
-  <div class="list-header">
-    <span>자재 목록 (터치하여 바로 이동)</span>
-    <span id="listCountText">0건</span>
-  </div>
-  <div class="item-list" id="itemList"></div>
-</section>
-
-<!-- 6. 하단 고정 엄지 액션 바 -->
-<footer class="bottom-bar" id="bottomBar" style="display:none;">
-  <button class="btn-act act-nav" id="btnPrev">◀ 이전</button>
-  <button class="btn-act act-match" id="btnMatch">✔ 일치</button>
-  <button class="btn-act act-num" id="btnNumpad">🔢 수량입력</button>
-  <button class="btn-act act-nav" id="btnNext">다음 ▶</button>
-</footer>
-
-<!-- [모달 1] 대형 숫자패드 -->
-<div class="modal-bg" id="numpadModal">
-  <div class="modal-box numpad-box">
-    <div class="modal-head">
-      <span>실재고 수량 입력</span>
-      <button class="btn-top btn-slate" onclick="closeModal('numpadModal')">닫기</button>
+<!-- [상단 고정 기록 이름변경 모달] -->
+<div class="top-modal-bg" id="renameModal">
+  <div class="top-modal-box">
+    <div class="sheet-head">
+      <span>✏️ 재고조사 기록 이름변경</span>
+      <button type="button" class="btn-top btn-slate" onclick="closeTopModal('renameModal')">닫기</button>
     </div>
-    <div class="modal-body">
+    <div class="sheet-body">
+      <div style="font-size:12.5px; font-weight:800; color:#475569; margin-bottom:6px;">새 기록 이름을 입력하세요</div>
+      <input type="text" id="renameInput" class="big-text-input" autocomplete="off" placeholder="예: 2026-12-13 1차 현장조사" />
+      <div class="modal-btn-row">
+        <button type="button" class="btn-full" style="background:#64748b; flex:1;" onclick="closeTopModal('renameModal')">취소</button>
+        <button type="button" class="btn-full" style="background:#2563eb; flex:2;" id="btnRenameSave">저장하기</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- [시트 1] 대형 엄지 숫자패드 -->
+<div class="sheet-bg" id="numpadSheet">
+  <div class="sheet-box numpad-sheet">
+    <div class="sheet-head">
+      <span>실재고 수량 직접 입력</span>
+      <button type="button" class="btn-top btn-slate" onclick="closeSheet('numpadSheet')">닫기</button>
+    </div>
+    <div class="sheet-body">
       <div class="np-info">
         <div class="np-title" id="npTitle">-</div>
         <div class="np-sub" id="npSub">-</div>
       </div>
       <div class="np-disp" id="npDisplay">0</div>
+      <div class="np-quick-row">
+        <button type="button" class="np-qbtn" data-q="ZERO">0개(없음)</button>
+        <button type="button" class="np-qbtn" data-q="+1">+1</button>
+        <button type="button" class="np-qbtn" data-q="+5">+5</button>
+        <button type="button" class="np-qbtn" data-q="+10">+10</button>
+      </div>
       <div class="np-grid">
-        <button class="np-key" data-k="7">7</button>
-        <button class="np-key" data-k="8">8</button>
-        <button class="np-key" data-k="9">9</button>
-        <button class="np-key" data-k="4">4</button>
-        <button class="np-key" data-k="5">5</button>
-        <button class="np-key" data-k="6">6</button>
-        <button class="np-key" data-k="1">1</button>
-        <button class="np-key" data-k="2">2</button>
-        <button class="np-key" data-k="3">3</button>
-        <button class="np-key np-fn" data-k="C">지움(C)</button>
-        <button class="np-key" data-k="0">0</button>
-        <button class="np-key np-fn" data-k="BS">←</button>
-        <button class="np-key np-cancel" onclick="closeModal('numpadModal')">취소</button>
-        <button class="np-key np-ok" id="btnNpOk">확인 (저장)</button>
+        <button type="button" class="np-key" data-k="7">7</button>
+        <button type="button" class="np-key" data-k="8">8</button>
+        <button type="button" class="np-key" data-k="9">9</button>
+        <button type="button" class="np-key" data-k="4">4</button>
+        <button type="button" class="np-key" data-k="5">5</button>
+        <button type="button" class="np-key" data-k="6">6</button>
+        <button type="button" class="np-key" data-k="1">1</button>
+        <button type="button" class="np-key" data-k="2">2</button>
+        <button type="button" class="np-key" data-k="3">3</button>
+        <button type="button" class="np-key np-fn" data-k="C">지움</button>
+        <button type="button" class="np-key" data-k="0">0</button>
+        <button type="button" class="np-key np-fn" data-k="BS">←</button>
+        <button type="button" class="np-key np-cancel" onclick="closeSheet('numpadSheet')">취소</button>
+        <button type="button" class="np-key np-ok" id="btnNpOk">확인 (저장 후 다음)</button>
       </div>
     </div>
   </div>
 </div>
 
-<!-- [모달 2] 조사 결과 요약 및 완료 다운로드 -->
-<div class="modal-bg" id="summaryModal">
-  <div class="modal-box">
-    <div class="modal-head">
-      <span>재고조사 현황 및 완료</span>
-      <button class="btn-top btn-slate" onclick="closeModal('summaryModal')">닫기</button>
+<!-- [시트 2] 검색 & 자재 목록 시트 -->
+<div class="sheet-bg" id="searchSheet">
+  <div class="sheet-box">
+    <div class="sheet-head">
+      <span id="sheetListTitle">자재 검색 및 목록</span>
+      <button type="button" class="btn-top btn-slate" onclick="closeSheet('searchSheet')">닫기</button>
     </div>
-    <div class="modal-body">
+    <div class="sheet-body">
+      <div class="search-bar">
+        <input type="search" id="searchInput" autocomplete="off" placeholder="품명, 규격, 자재코드, 위치, 설비 검색..." />
+        <button type="button" class="btn-top btn-slate" id="btnClearSearch">지움</button>
+      </div>
+      <div class="list-container" id="modalItemList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- [시트 3] 요약 / 엑셀 다운로드 / 완료 -->
+<div class="sheet-bg" id="summarySheet">
+  <div class="sheet-box">
+    <div class="sheet-head">
+      <span>재고조사 요약 및 엑셀 저장</span>
+      <button type="button" class="btn-top btn-slate" onclick="closeSheet('summarySheet')">닫기</button>
+    </div>
+    <div class="sheet-body">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; padding:8px 10px; margin-bottom:10px;">
+        <div id="summarySessionTitle" style="font-size:13px; font-weight:900; color:#0f172a; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1;">-</div>
+        <button type="button" class="btn-top btn-slate" id="btnRenameCurrentInSummary" style="padding:6px 9px; font-size:11.5px;">✏️ 이름변경</button>
+      </div>
       <div class="sum-cards" id="sumCards"></div>
-      <div style="font-size:12px; color:#475569; margin-bottom:6px; font-weight:700;">
-        ※ 아래 목록을 터치하면 해당 자재로 즉시 이동합니다.
+      <div style="font-size:11.5px; color:#475569; margin-bottom:6px; font-weight:800;">
+        ※ 항목을 터치하면 해당 자재 카드로 바로 이동합니다.
       </div>
-      <div class="item-list" id="sumList" style="max-height:220px; border:1px solid #cbd5e1; border-radius:8px;"></div>
+      <div class="list-container" id="sumList" style="max-height:220px; overflow-y:auto;"></div>
       <div class="sum-actions">
-        <button class="btn-full" style="background:#0284c7;" id="btnExportMid">📥 현재 상태 엑셀 중간 내려받기</button>
-        <button class="btn-full" style="background:#16a34a;" id="btnCompleteAll">✔ 재고조사 최종 완료 (완료일 기록 + 엑셀 저장)</button>
+        <button type="button" class="btn-full" style="background:#0284c7;" id="btnExportMid">📥 현재 상태 엑셀(.xlsx) 중간 저장</button>
+        <button type="button" class="btn-full" style="background:#16a34a;" id="btnCompleteAll">✔ 재고조사 최종 완료 (엑셀 다운로드)</button>
       </div>
     </div>
   </div>
 </div>
 
-<!-- [모달 3] 날짜별 기록 선택 -->
-<div class="modal-bg" id="historyModal">
-  <div class="modal-box">
-    <div class="modal-head">
-      <span>날짜별 재고조사 기록</span>
-      <button class="btn-top btn-slate" onclick="closeModal('historyModal')">닫기</button>
+<!-- [시트 4] 엑셀 새로 열기 / 과거 작업 기록 -->
+<div class="sheet-bg" id="openHistorySheet">
+  <div class="sheet-box">
+    <div class="sheet-head">
+      <span>파일 불러오기 및 작업 기록</span>
+      <button type="button" class="btn-top btn-slate" onclick="closeSheet('openHistorySheet')">닫기</button>
     </div>
-    <div class="modal-body">
-      <div id="historyList"></div>
+    <div class="sheet-body">
+      <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px;">
+        <button type="button" class="btn-full" style="background:#2563eb;" id="btnPickExcelModal">📂 폰에서 새 엑셀(.xlsx) 불러오기</button>
+        <button type="button" class="btn-full" style="background:#0f766e;" id="btnResetTest20Modal">🧪 테스트 재고(20건) 새로 시작</button>
+      </div>
+      <div style="font-size:13px; font-weight:900; color:#1e293b; margin-bottom:6px;">🗂 저장된 재고조사 기록</div>
+      <div class="list-container" id="historyList"></div>
     </div>
   </div>
 </div>
 
-<!-- [모달 4] 확인 다이얼로그 (confirm() 대체용) -->
-<div class="modal-bg" id="confirmModal">
-  <div class="modal-box" style="max-width:360px;">
-    <div class="modal-head">
-      <span>최종 완료 확인</span>
-      <button class="btn-top btn-slate" onclick="closeModal('confirmModal')">닫기</button>
+<!-- [시트 5] 커스텀 확인창 (confirm() 대체) -->
+<div class="sheet-bg" id="confirmSheet" style="z-index:130;">
+  <div class="sheet-box" style="max-width:400px;">
+    <div class="sheet-head">
+      <span id="confirmTitle">확인</span>
+      <button type="button" class="btn-top btn-slate" onclick="closeSheet('confirmSheet')">닫기</button>
     </div>
-    <div class="modal-body">
-      <p id="confirmText" style="font-size:14px; font-weight:700; color:#1e293b; line-height:1.5; margin:6px 0 16px;"></p>
+    <div class="sheet-body">
+      <p id="confirmMsg" style="font-size:14px; font-weight:800; color:#0f172a; line-height:1.5; margin:6px 0 16px; white-space:pre-line;"></p>
       <div style="display:flex; gap:8px;">
-        <button class="btn-full" style="background:#64748b;" onclick="closeModal('confirmModal')">취소</button>
-        <button class="btn-full" style="background:#16a34a;" id="btnConfirmProceed">진행하기</button>
+        <button type="button" class="btn-full" style="background:#64748b;" onclick="closeSheet('confirmSheet')">취소</button>
+        <button type="button" class="btn-full" style="background:#16a34a;" id="btnConfirmYes">진행하기</button>
       </div>
     </div>
   </div>
@@ -518,7 +1169,34 @@ body { padding-bottom: 84px; }
 
 <script>
 // ============================================================================
-// 1. 엑셀 헤더 자동 탐지
+// 1. 테스트 재고 데이터 20건 (소모품 5건, 센서 7건, 모터 8건)
+// 열 순서: [자재코드, 설비명, ITEM, 자재명, 파트 매이커, 모델명, 자재상세, 재고, 비고, 보관 위치]
+// ============================================================================
+const TEST_ITEMS_20 = [
+  ["4626 0013 0048","BM","BL","소모품","BL","TEFLON-SHEET(495X1500XSP0.13)","106,107 상하 테프론",45,"","렉-C-4"],
+  ["4626 0013 0049","BM","BL","소모품","BL","TEFLON-SHEET(260X1500XSP0.13)","106,107 K 테프론",15,"","렉-C-4"],
+  ["4309 0033 3045","BM","BL","소모품","BL","상/하단 실링 열선(6 X 0.3 X 633)","106,107 상하 열선",17,"","렉-C-4"],
+  ["4103 0033 3925","BM","BL","소모품","BL","SUCTION CUP(H31 X 20 X 56)","106,107 석션컵(오리지날)",6,"","렉-A-3"],
+  ["4103 0033 3910","BM","콘체티","소모품","CONCETTI","SUCTION CUP(국산화)","BAG OPEN 석션컵",34,"","렉-A-2"],
+  ["4410 0143 0120","BM","콘체티","센서","Telemecanique","XS4P08PA370E1","근접센서(8파이)",12,"","1-1"],
+  ["4410 0143 0131","BM","콘체티","센서","SICK","KTX-WP91242252ZZZZ","마크 포토센서",11,"","1-5"],
+  ["4410 0143 0132","BM","콘체티","센서","SICK","WLA16P-24162100A00","반사형 포토센서",11,"","2-1"],
+  ["4410 0143 0133","BM","콘체티","센서","IFM","MK5128","실린더 리드스위치",20,"","2-2"],
+  ["4410 0103 0360","PL","PL","센서","PEPPERL+FUCHS","NCN4-12GM60-B3-C2-V1","호이스트 카트 감지센서",24,"","3-4"],
+  ["4410 0103 0359","SC","SC","센서","AUTONICS","PRT08-2DO","화물감지봉 근접센서",19,"","3-5"],
+  ["4410 0163 0043","공용","공용","센서","OMRON","E3ZG-D82","표준 포토센서",23,"","5-2"],
+  ["4103 0033 3796","BM","콘체티","모터","SEW","KH37 CMP63M/KY/RH1M/SM1","피딩박스 서보모터",1,"","SC01"],
+  ["4103 0033 3797","BM","콘체티","모터","SEW","SA47 DRN80M4/BE1HR/TF","필름 언롤링 모터",1,"","SC01"],
+  ["4103 0033 3834","BM","콘체티","모터","SEW","DRN90L4/FT","진공 펌프 모터",1,"","SC01"],
+  ["4103 0033 1855","PL","PL","모터","SEW","WA30 DRS71M4BE05","금속검출기 구동모터",1,"","SC01"],
+  ["4103 0033 1856","PL","PL","모터","SPG","S9I180GSCE / S9KH20B","잉크젯 컨베이어 모터",3,"","컨랙-1-1"],
+  ["4103 0033 1857","SC","SC","모터","SEW","K97 DRE180M4BE32","스태커크레인 승강모터",1,"","SC01"],
+  ["4103 0033 1970","SC","SC","모터","SEW","KH87 DRN132S4/BE11","스태커크레인 주행모터",2,"","SC01"],
+  ["4103 0033 1656","SC","SC","모터","SUMITOMO","CNHM1-6125-EP-B-87","스태커크레인 포크모터",3,"","SC01"]
+];
+
+// ============================================================================
+// 2. 엑셀 헤더 자동 탐지 (XLSX 업로드 호환)
 // ============================================================================
 const HEADER_CANDIDATES = {
   code: ["자재코드", "품목코드", "코드", "자재번호", "PART NO", "CODE"],
@@ -533,16 +1211,6 @@ const HEADER_CANDIDATES = {
   location: ["보관 위치", "보관위치", "위치", "저장위치", "적재위치", "LOCATION", "LOC"],
 };
 
-function setStatusMsg(msg, isErr) {
-  const el = document.getElementById("loadStatusMsg");
-  if (el) {
-    el.style.color = isErr ? "#dc2626" : "#15803d";
-    el.textContent = msg;
-  }
-  const topEl = document.getElementById("sessionInfoText");
-  if (topEl && msg) topEl.textContent = msg;
-}
-
 function detectExcelColumns(ws) {
   const ref = ws['!ref'];
   if (!ref) return { headerRow: 0, colMap: { code:0, equip:1, item_sub:2, category:3, maker:4, model:5, detail:6, qty:7, note:8, location:9 } };
@@ -551,7 +1219,7 @@ function detectExcelColumns(ws) {
   let bestCnt = -1;
   let bestMap = {};
 
-  const maxScanR = Math.min(range.e.r, 5);
+  const maxScanR = Math.min(range.e.r, 4);
   for (let r = 0; r <= maxScanR; r++) {
     const rowTexts = {};
     for (let c = 0; c <= range.e.c; c++) {
@@ -599,12 +1267,12 @@ function detectExcelColumns(ws) {
 }
 
 // ============================================================================
-// 2. IndexedDB 로컬 데이터베이스 (권한 제한 환경 안전 폴백 포함)
+// 3. IndexedDB 영구 저장소 (오프라인 자동 저장)
 // ============================================================================
-const DB_NAME = "MobileInventoryAuditDB_Final";
+const DB_NAME = "MobileInventoryAuditDB_V4";
 const DB_VER = 1;
 let idb = null;
-let memorySessions = [];
+let memSessions = [];
 
 function openDB() {
   return new Promise((resolve) => {
@@ -629,7 +1297,7 @@ function dbAddSession(sessionObj) {
   return new Promise((resolve) => {
     if (!idb) {
       sessionObj.id = Date.now();
-      memorySessions.unshift(sessionObj);
+      memSessions.unshift(sessionObj);
       resolve(sessionObj.id);
       return;
     }
@@ -639,12 +1307,12 @@ function dbAddSession(sessionObj) {
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => {
         sessionObj.id = Date.now();
-        memorySessions.unshift(sessionObj);
+        memSessions.unshift(sessionObj);
         resolve(sessionObj.id);
       };
     } catch (e) {
       sessionObj.id = Date.now();
-      memorySessions.unshift(sessionObj);
+      memSessions.unshift(sessionObj);
       resolve(sessionObj.id);
     }
   });
@@ -652,13 +1320,13 @@ function dbAddSession(sessionObj) {
 
 function dbPutSession(sessionObj) {
   return new Promise((resolve) => {
-    const idx = memorySessions.findIndex(s => s.id === sessionObj.id);
-    if (idx >= 0) memorySessions[idx] = sessionObj;
+    const i = memSessions.findIndex(x => x.id === sessionObj.id);
+    if (i >= 0) memSessions[i] = sessionObj;
     if (!idb) { resolve(); return; }
     try {
       const tx = idb.transaction("sessions", "readwrite");
       const req = tx.objectStore("sessions").put(sessionObj);
-      req.onsuccess = () => resolve(req.result);
+      req.onsuccess = () => resolve();
       req.onerror = () => resolve();
     } catch (e) {
       resolve();
@@ -668,87 +1336,52 @@ function dbPutSession(sessionObj) {
 
 function dbGetSession(id) {
   return new Promise((resolve) => {
-    if (!idb) {
-      resolve(memorySessions.find(s => s.id === id) || null);
-      return;
-    }
+    if (!idb) { resolve(memSessions.find(x => x.id === id) || null); return; }
     try {
       const tx = idb.transaction("sessions", "readonly");
       const req = tx.objectStore("sessions").get(id);
-      req.onsuccess = () => resolve(req.result || memorySessions.find(s => s.id === id) || null);
-      req.onerror = () => resolve(memorySessions.find(s => s.id === id) || null);
+      req.onsuccess = () => resolve(req.result || memSessions.find(x => x.id === id) || null);
+      req.onerror = () => resolve(memSessions.find(x => x.id === id) || null);
     } catch (e) {
-      resolve(memorySessions.find(s => s.id === id) || null);
+      resolve(memSessions.find(x => x.id === id) || null);
     }
   });
 }
 
 function dbGetAllSessions() {
   return new Promise((resolve) => {
-    if (!idb) {
-      resolve([...memorySessions].sort((a, b) => b.id - a.id));
-      return;
-    }
+    if (!idb) { resolve([...memSessions].sort((a, b) => b.id - a.id)); return; }
     try {
       const tx = idb.transaction("sessions", "readonly");
       const req = tx.objectStore("sessions").getAll();
       req.onsuccess = () => {
-        const res = req.result && req.result.length ? req.result : memorySessions;
-        resolve(res.sort((a, b) => b.id - a.id));
+        const list = (req.result && req.result.length) ? req.result : memSessions;
+        resolve(list.sort((a, b) => b.id - a.id));
       };
-      req.onerror = () => resolve([...memorySessions].sort((a, b) => b.id - a.id));
+      req.onerror = () => resolve([...memSessions].sort((a, b) => b.id - a.id));
     } catch (e) {
-      resolve([...memorySessions].sort((a, b) => b.id - a.id));
+      resolve([...memSessions].sort((a, b) => b.id - a.id));
+    }
+  });
+}
+
+function dbDeleteSession(id) {
+  return new Promise((resolve) => {
+    memSessions = memSessions.filter(x => x.id !== id);
+    if (!idb) { resolve(); return; }
+    try {
+      const tx = idb.transaction("sessions", "readwrite");
+      const req = tx.objectStore("sessions").delete(id);
+      req.onsuccess = () => resolve();
+      req.onerror = () => resolve();
+    } catch (e) {
+      resolve();
     }
   });
 }
 
 // ============================================================================
-// 3. 기본 자재 리스트 (424건) 샘플 데이터 생성기 (즉시 테스트/미리보기용)
-// ============================================================================
-function buildDefault424Items() {
-  const templates = [
-    { equip: "BM-1호기", sub: "주행부", cat: "모터/감속기", maker: "SEW", model: "DRS71S4/BE05", detail: "주행 기어드 모터 0.37kW", qty: 2, loc: "A-01-01", note: "" },
-    { equip: "BM-2호기", sub: "승강부", cat: "모터/감속기", maker: "SEW", model: "DV100M4/BMG/HF", detail: "리프팅 브레이크 모터 2.2kW", qty: 1, loc: "A-01-02", note: "예비품" },
-    { equip: "BL-1호기", sub: "컨베이어", cat: "벨트/체인", maker: "BANDO", model: "HTD-14M-1890-40", detail: "타이밍 벨트 고하중용", qty: 6, loc: "B-02-01", note: "" },
-    { equip: "콘체티", sub: "포장기", cat: "센서/스위치", maker: "OMRON", model: "E2E-X5ME1-Z", detail: "근접센서 DC 3선식 M18", qty: 15, loc: "C-01-04", note: "" },
-    { equip: "콘체티", sub: "실링부", cat: "히터/열전대", maker: "WATLOW", model: "FIREROD-12x150", detail: "카트리지 히터 220V 500W", qty: 8, loc: "C-02-02", note: "" },
-    { equip: "PL-1라인", sub: "팔레타이저", cat: "실린더/밸브", maker: "SMC", model: "CDQ2B50-75DZ", detail: "박형 에어 실린더 복동", qty: 4, loc: "D-01-01", note: "" },
-    { equip: "PL-2라인", sub: "그리퍼", cat: "실린더/밸브", maker: "SMC", model: "SY5120-5LZD-01", detail: "5포트 솔레노이드 밸브 DC24V", qty: 12, loc: "D-01-03", note: "" },
-    { equip: "SC-1호기", sub: "스태커크레인", cat: "베어링/롤러", maker: "NSK", model: "6308ZZC3", detail: "깊은 홈 볼 베어링", qty: 20, loc: "E-03-01", note: "" },
-    { equip: "SC-2호기", sub: "포크부", cat: "베어링/롤러", maker: "IKO", model: "CFE16UU", detail: "캠 팔로워 롤러 베어링", qty: 10, loc: "E-03-02", note: "" },
-    { equip: "SC-3호기", sub: "제어반", cat: "전장/제어", maker: "KEYENCE", model: "LR-TB5000C", detail: "레이저 거리 센서 5m", qty: 3, loc: "F-01-01", note: "고가품 주의" },
-    { equip: "공통설비", sub: "유공압", cat: "필터/소모품", maker: "CKD", model: "F3000-10-W-F1", detail: "에어 필터 엘리먼트", qty: 14, loc: "G-02-05", note: "" },
-    { equip: "BL-2호기", sub: "이송라인", cat: "전장/제어", maker: "LS산전", model: "MC-32b AC220V", detail: "전자접촉기 마그네트 스위치", qty: 7, loc: "F-02-01", note: "" }
-  ];
-
-  const items = [];
-  for (let i = 0; i < 424; i++) {
-    const t = templates[i % templates.length];
-    const batch = Math.floor(i / templates.length) + 1;
-    const code = `MAT-${String(10001 + i)}`;
-    items.push({
-      id: i + 1,
-      rowIdx: i + 1,
-      materialCode: code,
-      equipName: t.equip,
-      itemSub: t.sub,
-      category: t.cat,
-      maker: t.maker,
-      modelName: batch === 1 ? t.model : `${t.model}-R${batch}`,
-      detailName: batch === 1 ? t.detail : `${t.detail} (${batch}형)`,
-      bookQty: (t.qty + (i % 5)),
-      actualQty: null,
-      newLocation: t.loc,
-      newNote: t.note,
-      auditStatus: "UNCHECKED"
-    });
-  }
-  return items;
-}
-
-// ============================================================================
-// 4. 앱 상태 변수 및 유틸
+// 4. 앱 상태 및 공통 유틸리티
 // ============================================================================
 let currentSession = null;
 let filteredItems = [];
@@ -758,7 +1391,9 @@ let selectedGroup = "전체";
 let statusFilter = "ALL"; // ALL | UNCHECKED | RECHECK | DIFF
 let searchKeyword = "";
 let npStr = "";
-let pendingConfirmAction = null;
+let pendingConfirmFn = null;
+let renamingSessionId = null;
+let editingFieldType = null; // "location" | "note"
 
 function todayStr() {
   const d = new Date();
@@ -769,74 +1404,242 @@ function todayStr() {
 }
 
 function showToast(msg) {
-  const el = document.getElementById("toastMsg");
+  const el = document.getElementById("toastBanner");
   el.textContent = msg;
-  clearTimeout(el._timer);
-  el._timer = setTimeout(() => { el.textContent = ""; }, 2200);
+  el.classList.add("show");
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove("show"), 1600);
 }
 
-function openModal(id) { document.getElementById(id).classList.add("open"); }
-function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+function openSheet(id) { document.getElementById(id).classList.add("open"); }
+function closeSheet(id) { document.getElementById(id).classList.remove("open"); }
+function openTopModal(id) { document.getElementById(id).classList.add("open"); }
+function closeTopModal(id) { document.getElementById(id).classList.remove("open"); }
 
-function showConfirmDialog(text, onProceed) {
-  document.getElementById("confirmText").textContent = text;
-  pendingConfirmAction = onProceed;
-  openModal("confirmModal");
+function showConfirmSheet(msg, onYes, title = "확인", btnColor = "#16a34a", btnLabel = "진행하기") {
+  document.getElementById("confirmTitle").textContent = title;
+  document.getElementById("confirmMsg").textContent = msg;
+  const yesBtn = document.getElementById("btnConfirmYes");
+  yesBtn.style.background = btnColor;
+  yesBtn.textContent = btnLabel;
+  pendingConfirmFn = onYes;
+  openSheet("confirmSheet");
 }
 
-document.getElementById("btnConfirmProceed").addEventListener("click", async () => {
-  closeModal("confirmModal");
-  if (typeof pendingConfirmAction === "function") {
-    const fn = pendingConfirmAction;
-    pendingConfirmAction = null;
+document.getElementById("btnConfirmYes").addEventListener("click", async () => {
+  closeSheet("confirmSheet");
+  if (pendingConfirmFn) {
+    const fn = pendingConfirmFn;
+    pendingConfirmFn = null;
     await fn();
   }
 });
 
 // ============================================================================
-// 5. 엑셀 파일 업로드 및 기본 데이터 로드
+// 5. 키보드 가림 방지 전용 입력 모달 (보관위치 & 비고)
 // ============================================================================
-function triggerExcelPicker() {
-  const input = document.getElementById("excelFileInput");
-  input.value = "";
-  input.click();
+function openFieldEditModal(type) {
+  if (!filteredItems.length) return;
+  const it = filteredItems[currentIndex];
+  editingFieldType = type;
+
+  const titleEl = document.getElementById("fieldEditTitle");
+  const itemEl = document.getElementById("fieldEditItemName");
+  const inputEl = document.getElementById("fieldEditInput");
+  const presetBox = document.getElementById("presetChipsBox");
+
+  itemEl.textContent = `대상 자재: ${it.detailName || it.modelName || "(품명없음)"}`;
+
+  if (type === "location") {
+    titleEl.textContent = "📍 보관위치 입력";
+    inputEl.placeholder = "예: 렉-C-4, SC01, 2-1";
+    inputEl.value = it.newLocation || "";
+    presetBox.style.display = "flex";
+  } else {
+    titleEl.textContent = "📝 비고 (특이사항) 입력";
+    inputEl.placeholder = "특이사항이나 메모를 입력하세요";
+    inputEl.value = it.newNote || "";
+    presetBox.style.display = "none";
+  }
+
+  openTopModal("fieldEditModal");
+  setTimeout(() => {
+    inputEl.focus();
+    inputEl.setSelectionRange(inputEl.value.length, inputEl.value.length);
+  }, 60);
 }
 
-document.getElementById("btnImport").addEventListener("click", triggerExcelPicker);
-document.getElementById("btnGuidePickExcel").addEventListener("click", triggerExcelPicker);
+document.getElementById("tapLocBox").addEventListener("click", () => {
+  openFieldEditModal("location");
+});
 
-document.getElementById("btnLoadDefault424").addEventListener("click", async () => {
-  setStatusMsg("기본 자재 리스트(424건) 생성 중...", false);
-  const items = buildDefault424Items();
+document.getElementById("tapNoteBox").addEventListener("click", () => {
+  openFieldEditModal("note");
+});
+
+document.getElementById("btnClearLoc").addEventListener("click", async (e) => {
+  e.stopPropagation();
+  if (!filteredItems.length) return;
+  const it = filteredItems[currentIndex];
+  it.newLocation = "";
+  await saveAndRefresh("📍 보관위치가 삭제되었습니다.", false);
+});
+
+document.querySelectorAll("#presetChipsBox .preset-chip").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const inp = document.getElementById("fieldEditInput");
+    inp.value = btn.dataset.preset;
+    inp.focus();
+  });
+});
+
+document.getElementById("btnFieldEditClear").addEventListener("click", () => {
+  const inp = document.getElementById("fieldEditInput");
+  inp.value = "";
+  inp.focus();
+});
+
+document.getElementById("btnFieldEditSave").addEventListener("click", async () => {
+  if (!filteredItems.length) return;
+  const it = filteredItems[currentIndex];
+  const val = document.getElementById("fieldEditInput").value.trim();
+
+  if (editingFieldType === "location") {
+    it.newLocation = val;
+    closeTopModal("fieldEditModal");
+    await saveAndRefresh("📍 보관위치 저장됨", false);
+  } else {
+    it.newNote = val;
+    closeTopModal("fieldEditModal");
+    await saveAndRefresh("📝 비고 저장됨", false);
+  }
+});
+
+document.getElementById("fieldEditInput").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    document.getElementById("btnFieldEditSave").click();
+  }
+});
+
+// ============================================================================
+// 6. 기록 이름변경 & 초기화 화면 복귀
+// ============================================================================
+function openRenameModal(sessionObj) {
+  if (!sessionObj) return;
+  renamingSessionId = sessionObj.id;
+  const inp = document.getElementById("renameInput");
+  inp.value = sessionObj.title || "";
+  openTopModal("renameModal");
+  setTimeout(() => { inp.focus(); inp.select(); }, 60);
+}
+
+document.getElementById("btnRenameSave").addEventListener("click", async () => {
+  const newTitle = document.getElementById("renameInput").value.trim();
+  if (!newTitle) {
+    showToast("⚠ 이름을 입력해 주세요.");
+    return;
+  }
+  const target = await dbGetSession(renamingSessionId);
+  if (target) {
+    target.title = newTitle;
+    await dbPutSession(target);
+    if (currentSession && currentSession.id === target.id) {
+      currentSession.title = newTitle;
+      const sumTitleEl = document.getElementById("summarySessionTitle");
+      if (sumTitleEl) sumTitleEl.textContent = newTitle;
+    }
+  }
+  closeTopModal("renameModal");
+  showToast("✏️ 이름이 변경되었습니다.");
+  if (document.getElementById("openHistorySheet").classList.contains("open")) {
+    await renderHistoryList();
+  }
+});
+
+document.getElementById("renameInput").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    document.getElementById("btnRenameSave").click();
+  }
+});
+
+function resetToWelcomeScreen() {
+  currentSession = null;
+  filteredItems = [];
+  currentIndex = 0;
+  document.getElementById("welcomeScreen").style.display = "flex";
+  document.getElementById("filterStrip").style.display = "none";
+  document.getElementById("auditStage").style.display = "none";
+  document.getElementById("thumbBar").style.display = "none";
+  document.getElementById("progressText").textContent = "0/0 (0%)";
+}
+
+// ============================================================================
+// 7. 세션 생성 (테스트 재고 20건 시작 & 엑셀 업로드)
+// ============================================================================
+async function startTest20Session() {
+  const items = TEST_ITEMS_20.map((r, i) => ({
+    id: i + 1,
+    rowIdx: i + 1,
+    materialCode: String(r[0] || "").trim(),
+    equipName: String(r[1] || "").trim(),
+    itemSub: String(r[2] || "").trim(),
+    category: String(r[3] || "미분류").trim(),
+    maker: String(r[4] || "").trim(),
+    modelName: String(r[5] || "").trim(),
+    detailName: String(r[6] || "").trim(),
+    bookQty: Number(r[7]) || 0,
+    actualQty: null,
+    newLocation: String(r[9] || "").trim(),
+    newNote: String(r[8] || "").trim(),
+    auditStatus: "UNCHECKED"
+  }));
+
   const startDate = todayStr();
-  const sessionObj = {
-    title: `${startDate} 재고조사 (자재재고_424건.xlsx)`,
+  const sess = {
+    title: `${startDate} 테스트 재고 (20건: 센서·모터·소모품)`,
     startDate,
     completedDate: null,
     status: "IN_PROGRESS",
-    originalFilename: "자재재고_424건.xlsx",
+    originalFilename: "테스트재고_20건.xlsx",
     rawBuffer: null,
     sheetName: "재고 리스트",
     colMap: { code:0, equip:1, item_sub:2, category:3, maker:4, model:5, detail:6, qty:7, note:8, location:9 },
     items
   };
-  const newId = await dbAddSession(sessionObj);
-  sessionObj.id = newId;
-  await loadSession(sessionObj);
-  showToast("✔ 기본 자재 리스트 424건을 불러왔습니다.");
+  sess.id = await dbAddSession(sess);
+  await loadSession(sess);
+  showToast(`🧪 테스트 재고 ${items.length}건 불러오기 완료`);
+}
+
+function triggerExcelFile() {
+  const inp = document.getElementById("excelFileInput");
+  inp.value = "";
+  inp.click();
+}
+
+document.getElementById("btnStartTest20").addEventListener("click", startTest20Session);
+document.getElementById("btnResetTest20Modal").addEventListener("click", async () => {
+  closeSheet("openHistorySheet");
+  await startTest20Session();
+});
+document.getElementById("btnPickExcelHero").addEventListener("click", triggerExcelFile);
+document.getElementById("btnPickExcelModal").addEventListener("click", () => {
+  closeSheet("openHistorySheet");
+  triggerExcelFile();
 });
 
 document.getElementById("excelFileInput").addEventListener("change", async (e) => {
   const file = e.target.files && e.target.files[0];
-  if (!file) {
-    setStatusMsg("선택된 파일이 없습니다.", true);
-    return;
-  }
-  setStatusMsg(`파일 읽는 중: ${file.name} ...`, false);
+  if (!file) return;
+  const stEl = document.getElementById("welcomeStatus");
+  if (stEl) { stEl.style.color = "#2563eb"; stEl.textContent = `파일 읽는 중: ${file.name}...`; }
+  showToast(`📂 ${file.name} 읽는 중...`);
 
   try {
     if (typeof XLSX === "undefined") {
-      throw new Error("엑셀 라이브러리(XLSX)가 로드되지 않았습니다. 네트워크 연결을 확인하세요.");
+      throw new Error("엑셀 라이브러리(XLSX)가 로드되지 않았습니다.");
     }
     const buf = await file.arrayBuffer();
     const wb = XLSX.read(buf, { type: "array", cellStyles: true });
@@ -891,12 +1694,11 @@ document.getElementById("excelFileInput").addEventListener("change", async (e) =
     }
 
     if (items.length === 0) {
-      setStatusMsg("엑셀 파일에서 자재 데이터를 찾지 못했습니다.", true);
-      return;
+      throw new Error("엑셀에서 자재 데이터를 찾지 못했습니다.");
     }
 
     const startDate = todayStr();
-    const sessionObj = {
+    const sess = {
       title: `${startDate} 재고조사 (${file.name})`,
       startDate,
       completedDate: null,
@@ -907,45 +1709,39 @@ document.getElementById("excelFileInput").addEventListener("change", async (e) =
       colMap,
       items
     };
-
-    const newId = await dbAddSession(sessionObj);
-    sessionObj.id = newId;
-    await loadSession(sessionObj);
-    showToast(`✔ 총 ${items.length}개 자재를 불러왔습니다.`);
+    sess.id = await dbAddSession(sess);
+    await loadSession(sess);
+    showToast(`✔ ${items.length}개 자재 불러오기 완료`);
   } catch (err) {
-    setStatusMsg("엑셀 읽기 오류: " + err.message, true);
+    if (stEl) { stEl.style.color = "#dc2626"; stEl.textContent = "오류: " + err.message; }
+    showToast("⚠ " + err.message);
   } finally {
     e.target.value = "";
   }
 });
 
 // ============================================================================
-// 6. 세션 로드 및 UI 렌더링
+// 8. 세션 로드 및 필터/분류 렌더링
 // ============================================================================
 async function loadSession(sess) {
   currentSession = sess;
-  document.getElementById("emptyGuide").style.display = "none";
-  document.getElementById("catSection").style.display = "block";
-  document.getElementById("filterSection").style.display = "block";
-  document.getElementById("mainCard").style.display = "block";
-  document.getElementById("listSection").style.display = "block";
-  document.getElementById("bottomBar").style.display = "grid";
-
-  const stText = sess.status === "COMPLETED" ? `완료(${sess.completedDate})` : "진행중";
-  document.getElementById("sessionInfoText").textContent = `[${stText}] ${sess.startDate} | ${sess.originalFilename}`;
+  document.getElementById("welcomeScreen").style.display = "none";
+  document.getElementById("filterStrip").style.display = "flex";
+  document.getElementById("auditStage").style.display = "flex";
+  document.getElementById("thumbBar").style.display = "flex";
 
   selectedGroup = "전체";
   statusFilter = "ALL";
   searchKeyword = "";
   document.getElementById("searchInput").value = "";
-  document.querySelectorAll(".st-tab").forEach(b => b.classList.toggle("active", b.dataset.st === "ALL"));
+  document.querySelectorAll(".st-pill").forEach(b => b.classList.toggle("active", b.dataset.st === "ALL"));
 
   renderGroupChips();
   applyFilters(true);
   updateProgress();
 }
 
-function getItemGroupVal(it) {
+function getGroupVal(it) {
   if (groupMode === "equip") return it.equipName || "설비미지정";
   if (groupMode === "location") return it.newLocation || "위치미지정";
   return it.category || "미분류";
@@ -953,36 +1749,42 @@ function getItemGroupVal(it) {
 
 function renderGroupChips() {
   if (!currentSession) return;
-  const counts = {};
+  const stats = {};
   const order = [];
+  let totalRem = 0;
+
   for (const it of currentSession.items) {
-    const g = getItemGroupVal(it);
-    if (!counts[g]) { counts[g] = 0; order.push(g); }
-    counts[g]++;
+    const g = getGroupVal(it);
+    if (!stats[g]) { stats[g] = { total: 0, rem: 0 }; order.push(g); }
+    stats[g].total++;
+    if (it.auditStatus === "UNCHECKED" || it.auditStatus === "RECHECK") {
+      stats[g].rem++;
+      totalRem++;
+    }
   }
 
-  const container = document.getElementById("catChips");
-  container.innerHTML = "";
+  const row = document.getElementById("groupChipsRow");
+  row.innerHTML = "";
 
-  const makeChip = (name, cnt) => {
+  const addChip = (name, tot, rem) => {
     const btn = document.createElement("button");
-    btn.className = "chip" + (selectedGroup === name ? " active" : "");
-    btn.textContent = `${name} (${cnt})`;
+    btn.className = "group-chip" + (selectedGroup === name ? " active" : "");
+    btn.innerHTML = `${escapeHtml(name)} (${tot})${rem > 0 ? `<span class="chip-rem">잔여 ${rem}</span>` : ""}`;
     btn.onclick = () => {
       selectedGroup = name;
       renderGroupChips();
       applyFilters(true);
     };
-    container.appendChild(btn);
+    row.appendChild(btn);
   };
 
-  makeChip("전체", currentSession.items.length);
-  for (const g of order) makeChip(g, counts[g]);
+  addChip("전체", currentSession.items.length, totalRem);
+  for (const g of order) addChip(g, stats[g].total, stats[g].rem);
 }
 
-document.querySelectorAll(".mode-btn").forEach(btn => {
+document.querySelectorAll(".mode-pill").forEach(btn => {
   btn.addEventListener("click", () => {
-    document.querySelectorAll(".mode-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".mode-pill").forEach(b => b.classList.remove("active"));
     btn.classList.add("active");
     groupMode = btn.dataset.mode;
     selectedGroup = "전체";
@@ -991,20 +1793,9 @@ document.querySelectorAll(".mode-btn").forEach(btn => {
   });
 });
 
-document.getElementById("searchInput").addEventListener("input", (e) => {
-  searchKeyword = e.target.value.trim().toLowerCase();
-  applyFilters(false);
-});
-
-document.getElementById("btnClearSearch").addEventListener("click", () => {
-  searchKeyword = "";
-  document.getElementById("searchInput").value = "";
-  applyFilters(false);
-});
-
-document.querySelectorAll(".st-tab").forEach(btn => {
+document.querySelectorAll(".st-pill").forEach(btn => {
   btn.addEventListener("click", () => {
-    document.querySelectorAll(".st-tab").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".st-pill").forEach(b => b.classList.remove("active"));
     btn.classList.add("active");
     statusFilter = btn.dataset.st;
     applyFilters(false);
@@ -1015,7 +1806,7 @@ function applyFilters(jumpFirstUnchecked = false, keepItemId = null) {
   if (!currentSession) return;
   const res = [];
   for (const it of currentSession.items) {
-    if (selectedGroup !== "전체" && getItemGroupVal(it) !== selectedGroup) continue;
+    if (selectedGroup !== "전체" && getGroupVal(it) !== selectedGroup) continue;
 
     if (statusFilter === "UNCHECKED" && it.auditStatus !== "UNCHECKED") continue;
     if (statusFilter === "RECHECK" && it.auditStatus !== "RECHECK") continue;
@@ -1035,21 +1826,277 @@ function applyFilters(jumpFirstUnchecked = false, keepItemId = null) {
   }
 
   filteredItems = res;
-  document.getElementById("listCountText").textContent = `${res.length}건`;
-
   let targetIdx = 0;
   if (keepItemId !== null) {
-    const found = res.findIndex(x => x.id === keepItemId);
-    if (found >= 0) targetIdx = found;
+    const f = res.findIndex(x => x.id === keepItemId);
+    if (f >= 0) targetIdx = f;
   } else if (jumpFirstUnchecked) {
-    const found = res.findIndex(x => x.auditStatus === "UNCHECKED" || x.auditStatus === "RECHECK");
-    if (found >= 0) targetIdx = found;
+    const f = res.findIndex(x => x.auditStatus === "UNCHECKED" || x.auditStatus === "RECHECK");
+    if (f >= 0) targetIdx = f;
   }
 
-  renderList();
   selectIndex(targetIdx);
 }
 
+// ============================================================================
+// 9. 메인 카드 렌더링 & 스와이프 제스처
+// ============================================================================
+function selectIndex(idx) {
+  const badge = document.getElementById("cardBadge");
+  const actBox = document.getElementById("actBox");
+  const actEl = document.getElementById("cardActual");
+  const locDisp = document.getElementById("locDisplayText");
+  const noteDisp = document.getElementById("noteDisplayText");
+
+  if (filteredItems.length === 0) {
+    currentIndex = 0;
+    document.getElementById("cardPos").textContent = "0 / 0";
+    badge.className = "st-badge b-unchecked";
+    badge.textContent = "조건 없음";
+    document.getElementById("cardMeta").textContent = "선택한 필터 조건에 해당하는 자재가 없습니다.";
+    document.getElementById("cardDetail").textContent = "필터를 '전체'로 변경해 보세요";
+    document.getElementById("cardModel").textContent = "-";
+    document.getElementById("cardBook").textContent = "0";
+    actEl.textContent = "-";
+    actEl.style.color = "#94a3b8";
+    actBox.className = "q-box q-act";
+    locDisp.textContent = "-";
+    locDisp.classList.add("is-placeholder");
+    noteDisp.textContent = "-";
+    noteDisp.classList.add("is-placeholder");
+    return;
+  }
+
+  currentIndex = Math.max(0, Math.min(idx, filteredItems.length - 1));
+  const it = filteredItems[currentIndex];
+
+  document.getElementById("cardPos").textContent = `${currentIndex + 1} / ${filteredItems.length}`;
+
+  const metas = [];
+  if (it.equipName) metas.push(`설비: ${it.equipName}`);
+  metas.push(`분류: ${it.category}`);
+  if (it.maker) metas.push(`메이커: ${it.maker}`);
+  if (it.materialCode) metas.push(`코드: ${it.materialCode}`);
+  document.getElementById("cardMeta").textContent = metas.join(" | ");
+
+  document.getElementById("cardDetail").textContent = it.detailName || it.modelName || "(품명 미기재)";
+  document.getElementById("cardModel").textContent = it.detailName ? (it.modelName || "(규격 미기재)") : "(모델명)";
+  document.getElementById("cardBook").textContent = it.bookQty;
+
+  if (it.newLocation && it.newLocation.trim()) {
+    locDisp.textContent = it.newLocation.trim();
+    locDisp.classList.remove("is-placeholder");
+  } else {
+    locDisp.textContent = "터치하여 위치 입력";
+    locDisp.classList.add("is-placeholder");
+  }
+
+  if (it.newNote && it.newNote.trim()) {
+    noteDisp.textContent = it.newNote.trim();
+    noteDisp.classList.remove("is-placeholder");
+  } else {
+    noteDisp.textContent = "터치하여 특이사항 입력";
+    noteDisp.classList.add("is-placeholder");
+  }
+
+  actBox.className = "q-box q-act";
+  if (it.auditStatus === "RECHECK") {
+    badge.className = "st-badge b-recheck";
+    badge.textContent = "🚩 재확인";
+    actBox.classList.add("is-recheck");
+    actEl.textContent = it.actualQty !== null ? `${it.actualQty}` : "?";
+    actEl.style.color = "#6d28d9";
+  } else if (it.auditStatus === "UNCHECKED" || it.actualQty === null) {
+    badge.className = "st-badge b-unchecked";
+    badge.textContent = "● 미조사";
+    actEl.textContent = "-";
+    actEl.style.color = "#94a3b8";
+  } else {
+    const diff = it.actualQty - it.bookQty;
+    if (diff === 0) {
+      badge.className = "st-badge b-match";
+      badge.textContent = "✔ 일치";
+      actEl.textContent = `${it.actualQty}`;
+      actEl.style.color = "#15803d";
+    } else if (diff < 0) {
+      badge.className = "st-badge b-short";
+      badge.textContent = `▼ 부족 (${diff})`;
+      actBox.classList.add("is-short");
+      actEl.textContent = `${it.actualQty}`;
+      actEl.style.color = "#dc2626";
+    } else {
+      badge.className = "st-badge b-excess";
+      badge.textContent = `▲ 초과 (+${diff})`;
+      actBox.classList.add("is-excess");
+      actEl.textContent = `${it.actualQty}`;
+      actEl.style.color = "#1d4ed8";
+    }
+  }
+}
+
+function updateProgress() {
+  if (!currentSession) return;
+  const total = currentSession.items.length;
+  const done = currentSession.items.filter(x => x.auditStatus === "CHECKED" && x.actualQty !== null).length;
+  const pct = total ? Math.round((done / total) * 100) : 0;
+  document.getElementById("progressText").textContent = `${done}/${total} (${pct}%)`;
+}
+
+// 카드 좌우 스와이프 이전/다음 이동
+(function setupSwipe() {
+  const card = document.getElementById("swipeCard");
+  let startX = 0, startY = 0;
+  card.addEventListener("touchstart", (e) => {
+    if (e.target.closest("button") || e.target.closest(".tap-field")) return;
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+  }, { passive: true });
+  card.addEventListener("touchend", (e) => {
+    if (!startX) return;
+    const dx = e.changedTouches[0].clientX - startX;
+    const dy = e.changedTouches[0].clientY - startY;
+    startX = 0;
+    if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      if (dx < 0 && currentIndex + 1 < filteredItems.length) selectIndex(currentIndex + 1);
+      else if (dx > 0 && currentIndex > 0) selectIndex(currentIndex - 1);
+    }
+  }, { passive: true });
+})();
+
+// ============================================================================
+// 10. 한 손 조사 액션 (일치, -1/+1, 숫자패드, 재확인, 초기화)
+// ============================================================================
+async function saveAndRefresh(msg, advance) {
+  if (!currentSession) return;
+  await dbPutSession(currentSession);
+  updateProgress();
+  renderGroupChips();
+  if (msg) showToast(msg);
+
+  if (!filteredItems.length) return;
+  const curItem = filteredItems[currentIndex];
+
+  if (statusFilter !== "ALL") {
+    const prevIdx = currentIndex;
+    applyFilters(false, advance ? null : curItem.id);
+    if (advance && filteredItems.length > 0) {
+      selectIndex(Math.min(prevIdx, filteredItems.length - 1));
+    }
+    return;
+  }
+
+  if (advance) {
+    if (currentIndex + 1 < filteredItems.length) {
+      selectIndex(currentIndex + 1);
+    } else {
+      selectIndex(currentIndex);
+      showToast("🎉 현재 분류의 마지막 자재까지 확인했습니다!");
+    }
+  } else {
+    selectIndex(currentIndex);
+  }
+}
+
+document.getElementById("btnMatch").addEventListener("click", async () => {
+  if (!filteredItems.length) return;
+  const it = filteredItems[currentIndex];
+  it.actualQty = it.bookQty;
+  it.auditStatus = "CHECKED";
+  await saveAndRefresh(`✔ [${it.bookQty}개 일치] 저장`, true);
+});
+
+document.getElementById("btnMinus1").addEventListener("click", async () => {
+  if (!filteredItems.length) return;
+  const it = filteredItems[currentIndex];
+  const base = (it.actualQty !== null) ? it.actualQty : it.bookQty;
+  it.actualQty = Math.max(0, base - 1);
+  it.auditStatus = "CHECKED";
+  await saveAndRefresh(`실재고 ${it.actualQty}개로 조정됨`, false);
+});
+
+document.getElementById("btnPlus1").addEventListener("click", async () => {
+  if (!filteredItems.length) return;
+  const it = filteredItems[currentIndex];
+  const base = (it.actualQty !== null) ? it.actualQty : it.bookQty;
+  it.actualQty = base + 1;
+  it.auditStatus = "CHECKED";
+  await saveAndRefresh(`실재고 ${it.actualQty}개로 조정됨`, false);
+});
+
+document.getElementById("btnRecheck").addEventListener("click", async () => {
+  if (!filteredItems.length) return;
+  const it = filteredItems[currentIndex];
+  it.auditStatus = "RECHECK";
+  await saveAndRefresh("🚩 재확인 표시됨", true);
+});
+
+document.getElementById("btnReset").addEventListener("click", async () => {
+  if (!filteredItems.length) return;
+  const it = filteredItems[currentIndex];
+  it.actualQty = null;
+  it.auditStatus = "UNCHECKED";
+  await saveAndRefresh("↺ 미조사로 초기화됨", false);
+});
+
+document.getElementById("btnPrev").addEventListener("click", () => {
+  if (currentIndex > 0) selectIndex(currentIndex - 1);
+});
+document.getElementById("btnNext").addEventListener("click", () => {
+  if (currentIndex + 1 < filteredItems.length) selectIndex(currentIndex + 1);
+});
+
+// ============================================================================
+// 11. 대형 숫자패드 바텀시트
+// ============================================================================
+document.getElementById("btnNumpad").addEventListener("click", () => {
+  if (!filteredItems.length) return;
+  const it = filteredItems[currentIndex];
+  npStr = "";
+  document.getElementById("npTitle").textContent = it.detailName || it.modelName;
+  document.getElementById("npSub").textContent = `규격: ${it.modelName || "-"} | 장부수량: ${it.bookQty}개`;
+  document.getElementById("npDisplay").textContent = "0";
+  openSheet("numpadSheet");
+});
+
+document.querySelectorAll(".np-key[data-k]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const k = btn.dataset.k;
+    if (k === "C") npStr = "";
+    else if (k === "BS") npStr = npStr.slice(0, -1);
+    else if (npStr.length < 6) {
+      npStr = (npStr === "0") ? k : (npStr + k);
+    }
+    document.getElementById("npDisplay").textContent = npStr || "0";
+  });
+});
+
+document.querySelectorAll(".np-qbtn[data-q]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const q = btn.dataset.q;
+    if (q === "ZERO") {
+      npStr = "0";
+    } else {
+      const cur = parseInt(npStr || "0", 10);
+      const add = parseInt(q.replace("+", ""), 10);
+      npStr = String(cur + add);
+    }
+    document.getElementById("npDisplay").textContent = npStr;
+  });
+});
+
+document.getElementById("btnNpOk").addEventListener("click", async () => {
+  if (!filteredItems.length) return;
+  const val = npStr === "" ? 0 : parseInt(npStr, 10);
+  const it = filteredItems[currentIndex];
+  it.actualQty = val;
+  it.auditStatus = "CHECKED";
+  closeSheet("numpadSheet");
+  await saveAndRefresh(`✔ [실재고 ${val}개] 저장`, true);
+});
+
+// ============================================================================
+// 12. 목록 / 검색 바텀시트
+// ============================================================================
 function getRowStatusInfo(it) {
   if (it.auditStatus === "RECHECK") {
     const actS = it.actualQty !== null ? it.actualQty : "-";
@@ -1064,15 +2111,20 @@ function getRowStatusInfo(it) {
   return { text: `초과(+${diff})`, qty: `${it.bookQty} / ${it.actualQty}`, cls: "st-DIFF", color: "#1d4ed8" };
 }
 
-function renderList() {
-  const listEl = document.getElementById("itemList");
-  listEl.innerHTML = "";
+function renderModalItemList() {
+  const box = document.getElementById("modalItemList");
+  box.innerHTML = "";
+  document.getElementById("sheetListTitle").textContent = `자재 목록 (${filteredItems.length}건)`;
+
+  if (!filteredItems.length) {
+    box.innerHTML = "<div style='padding:20px; text-align:center; color:#64748b; font-size:13px;'>검색 결과가 없습니다.</div>";
+    return;
+  }
+
   filteredItems.forEach((it, idx) => {
     const st = getRowStatusInfo(it);
     const row = document.createElement("div");
     row.className = `list-row ${st.cls}` + (idx === currentIndex ? " selected" : "");
-    row.dataset.idx = idx;
-
     const title = it.detailName || it.modelName || "(품명없음)";
     const subParts = [];
     if (it.detailName && it.modelName) subParts.push(it.modelName);
@@ -1088,232 +2140,49 @@ function renderList() {
         <div class="lr-qty">${escapeHtml(st.qty)}</div>
       </div>
     `;
-    row.onclick = () => selectIndex(idx);
-    listEl.appendChild(row);
+    row.onclick = () => {
+      closeSheet("searchSheet");
+      selectIndex(idx);
+    };
+    box.appendChild(row);
   });
 }
 
-function selectIndex(idx) {
-  if (filteredItems.length === 0) {
-    currentIndex = 0;
-    document.getElementById("cardPos").textContent = "0 / 0";
-    document.getElementById("cardDetail").textContent = "조건에 맞는 자재가 없습니다.";
-    document.getElementById("cardModel").textContent = "-";
-    document.getElementById("cardMeta").textContent = "-";
-    document.getElementById("cardBook").textContent = "0";
-    document.getElementById("cardActual").textContent = "-";
-    document.getElementById("locInput").value = "";
-    document.getElementById("noteInput").value = "";
-    return;
-  }
+document.getElementById("btnSearchSheet").addEventListener("click", () => {
+  if (!currentSession) { showToast("먼저 자재 리스트를 열어주세요."); return; }
+  renderModalItemList();
+  openSheet("searchSheet");
+});
 
-  currentIndex = Math.max(0, Math.min(idx, filteredItems.length - 1));
-  const it = filteredItems[currentIndex];
+document.getElementById("searchInput").addEventListener("input", (e) => {
+  searchKeyword = e.target.value.trim().toLowerCase();
+  applyFilters(false);
+  renderModalItemList();
+});
 
-  document.getElementById("cardPos").textContent = `${currentIndex + 1} / ${filteredItems.length}`;
+document.getElementById("btnClearSearch").addEventListener("click", () => {
+  searchKeyword = "";
+  document.getElementById("searchInput").value = "";
+  applyFilters(false);
+  renderModalItemList();
+});
 
-  const metas = [`분류: ${it.category}`];
-  if (it.equipName) metas.push(`설비: ${it.equipName}`);
-  if (it.maker) metas.push(`메이커: ${it.maker}`);
-  if (it.materialCode) metas.push(`코드: ${it.materialCode}`);
-  document.getElementById("cardMeta").textContent = metas.join(" | ");
+// ============================================================================
+// 13. 요약 / 엑셀(.xlsx) 내보내기 / 기록 관리
+// ============================================================================
+document.getElementById("btnSummarySheet").addEventListener("click", () => {
+  if (!currentSession) { showToast("먼저 자재 리스트를 열어주세요."); return; }
+  document.getElementById("summarySessionTitle").textContent = currentSession.title || currentSession.originalFilename;
+  renderSummarySheet("AUTO");
+  openSheet("summarySheet");
+});
 
-  document.getElementById("cardDetail").textContent = it.detailName || it.modelName || "(품명 없음)";
-  document.getElementById("cardModel").textContent = it.detailName ? (it.modelName || "(규격 미기재)") : "(모델명 표시)";
-  document.getElementById("cardBook").textContent = it.bookQty;
-  document.getElementById("locInput").value = it.newLocation || "";
-  document.getElementById("noteInput").value = it.newNote || "";
-
-  const badge = document.getElementById("cardBadge");
-  const actEl = document.getElementById("cardActual");
-
-  if (it.auditStatus === "RECHECK") {
-    badge.className = "badge badge-recheck";
-    badge.textContent = "🚩 재확인 필요";
-    actEl.textContent = it.actualQty !== null ? `${it.actualQty}` : "재확인";
-    actEl.style.color = "#6d28d9";
-  } else if (it.auditStatus === "UNCHECKED" || it.actualQty === null) {
-    badge.className = "badge badge-unchecked";
-    badge.textContent = "● 미조사";
-    actEl.textContent = "미조사";
-    actEl.style.color = "#94a3b8";
-  } else {
-    const diff = it.actualQty - it.bookQty;
-    if (diff === 0) {
-      badge.className = "badge badge-match";
-      badge.textContent = "✔ 일치 완료";
-      actEl.textContent = `${it.actualQty}`;
-      actEl.style.color = "#15803d";
-    } else if (diff < 0) {
-      badge.className = "badge badge-short";
-      badge.textContent = `▼ 부족 (${diff})`;
-      actEl.textContent = `${it.actualQty} (${diff})`;
-      actEl.style.color = "#dc2626";
-    } else {
-      badge.className = "badge badge-excess";
-      badge.textContent = `▲ 초과 (+${diff})`;
-      actEl.textContent = `${it.actualQty} (+${diff})`;
-      actEl.style.color = "#1d4ed8";
-    }
-  }
-
-  document.querySelectorAll("#itemList .list-row").forEach((el, i) => {
-    el.classList.toggle("selected", i === currentIndex);
-    if (i === currentIndex) el.scrollIntoView({ block: "nearest" });
-  });
-}
-
-function updateProgress() {
+document.getElementById("btnRenameCurrentInSummary").addEventListener("click", () => {
   if (!currentSession) return;
-  const total = currentSession.items.length;
-  const done = currentSession.items.filter(x => x.auditStatus === "CHECKED" && x.actualQty !== null).length;
-  const recheck = currentSession.items.filter(x => x.auditStatus === "RECHECK").length;
-  const pct = total ? ((done / total) * 100).toFixed(1) : "0.0";
-  const extra = recheck > 0 ? ` | 재확인 ${recheck}` : "";
-  document.getElementById("progressText").textContent = `${done}/${total} (${pct}%)${extra}`;
-}
-
-// ============================================================================
-// 7. 자동 저장 및 상태 전환 액션
-// ============================================================================
-async function persistSession(toastText) {
-  if (!currentSession) return;
-  await dbPutSession(currentSession);
-  updateProgress();
-  if (toastText) showToast(toastText);
-}
-
-function syncLocAndNoteFromInputs() {
-  if (!filteredItems.length) return;
-  const it = filteredItems[currentIndex];
-  it.newLocation = document.getElementById("locInput").value.trim();
-  it.newNote = document.getElementById("noteInput").value.trim();
-}
-
-document.getElementById("locInput").addEventListener("change", async () => {
-  syncLocAndNoteFromInputs();
-  if (groupMode === "location") renderGroupChips();
-  renderList();
-  await persistSession("✔ 보관위치가 저장되었습니다.");
+  openRenameModal(currentSession);
 });
 
-document.getElementById("noteInput").addEventListener("change", async () => {
-  syncLocAndNoteFromInputs();
-  await persistSession("✔ 비고가 저장되었습니다.");
-});
-
-document.getElementById("btnDelLoc").addEventListener("click", async () => {
-  document.getElementById("locInput").value = "";
-  syncLocAndNoteFromInputs();
-  if (groupMode === "location") renderGroupChips();
-  renderList();
-  await persistSession("✔ 보관위치가 삭제되었습니다.");
-});
-
-async function afterItemAction(it, msg, advance) {
-  await persistSession(msg);
-  if (statusFilter !== "ALL") {
-    const keepId = advance ? null : it.id;
-    const prevIdx = currentIndex;
-    applyFilters(false, keepId);
-    if (advance && filteredItems.length > 0) {
-      selectIndex(Math.min(prevIdx, filteredItems.length - 1));
-    }
-    return;
-  }
-  renderList();
-  if (advance) {
-    if (currentIndex + 1 < filteredItems.length) {
-      selectIndex(currentIndex + 1);
-    } else {
-      selectIndex(currentIndex);
-      showToast("✔ 현재 분류의 마지막 자재까지 확인했습니다!");
-    }
-  } else {
-    selectIndex(currentIndex);
-  }
-}
-
-document.getElementById("btnMatch").addEventListener("click", async () => {
-  if (!filteredItems.length) return;
-  syncLocAndNoteFromInputs();
-  const it = filteredItems[currentIndex];
-  it.actualQty = it.bookQty;
-  it.auditStatus = "CHECKED";
-  await afterItemAction(it, `✔ [${it.bookQty}개 일치] 저장됨`, true);
-});
-
-document.getElementById("btnRecheck").addEventListener("click", async () => {
-  if (!filteredItems.length) return;
-  syncLocAndNoteFromInputs();
-  const it = filteredItems[currentIndex];
-  it.auditStatus = "RECHECK";
-  await afterItemAction(it, "🚩 [재확인 필요] 표시됨", true);
-});
-
-document.getElementById("btnReset").addEventListener("click", async () => {
-  if (!filteredItems.length) return;
-  syncLocAndNoteFromInputs();
-  const it = filteredItems[currentIndex];
-  it.actualQty = null;
-  it.auditStatus = "UNCHECKED";
-  await afterItemAction(it, "↺ [미조사]로 되돌림", false);
-});
-
-document.getElementById("btnPrev").addEventListener("click", () => {
-  if (currentIndex > 0) selectIndex(currentIndex - 1);
-});
-document.getElementById("btnNext").addEventListener("click", () => {
-  if (currentIndex + 1 < filteredItems.length) selectIndex(currentIndex + 1);
-});
-
-// ============================================================================
-// 8. 대형 숫자패드 제어
-// ============================================================================
-document.getElementById("btnNumpad").addEventListener("click", () => {
-  if (!filteredItems.length) return;
-  syncLocAndNoteFromInputs();
-  const it = filteredItems[currentIndex];
-  npStr = "";
-  document.getElementById("npTitle").textContent = it.detailName || it.modelName;
-  document.getElementById("npSub").textContent = `규격: ${it.modelName || "-"} | 장부수량: ${it.bookQty}개`;
-  document.getElementById("npDisplay").textContent = "0";
-  openModal("numpadModal");
-});
-
-document.querySelectorAll(".np-key[data-k]").forEach(btn => {
-  btn.addEventListener("click", () => {
-    const k = btn.dataset.k;
-    if (k === "C") npStr = "";
-    else if (k === "BS") npStr = npStr.slice(0, -1);
-    else if (npStr.length < 6) {
-      npStr = (npStr === "0") ? k : (npStr + k);
-    }
-    document.getElementById("npDisplay").textContent = npStr || "0";
-  });
-});
-
-document.getElementById("btnNpOk").addEventListener("click", async () => {
-  if (!filteredItems.length) return;
-  const val = npStr === "" ? 0 : parseInt(npStr, 10);
-  const it = filteredItems[currentIndex];
-  it.actualQty = val;
-  it.auditStatus = "CHECKED";
-  closeModal("numpadModal");
-  await afterItemAction(it, `✔ [실재고 ${val}개] 저장됨`, true);
-});
-
-// ============================================================================
-// 9. 결과 요약 / 엑셀 다운로드 (원본 서식 유지 또는 신규 시트 생성)
-// ============================================================================
-document.getElementById("btnSummary").addEventListener("click", () => {
-  if (!currentSession) { setStatusMsg("먼저 엑셀 파일을 열어주세요.", true); return; }
-  syncLocAndNoteFromInputs();
-  renderSummaryModal("AUTO");
-  openModal("summaryModal");
-});
-
-function renderSummaryModal(filterType) {
+function renderSummarySheet(filterType) {
   const items = currentSession.items;
   const matched = [], short = [], excess = [], recheck = [], unchecked = [];
   for (const it of items) {
@@ -1329,6 +2198,7 @@ function renderSummaryModal(filterType) {
 
   if (filterType === "AUTO") {
     if (recheck.length > 0) filterType = "RECHECK";
+    else if (short.length + excess.length > 0) filterType = "SHORT";
     else if (unchecked.length > 0) filterType = "UNCHECKED";
     else filterType = "ALL";
   }
@@ -1349,7 +2219,7 @@ function renderSummaryModal(filterType) {
     b.className = "sum-card";
     b.style.background = c.bg;
     b.innerHTML = `${escapeHtml(c.label)}<b>${c.cnt}개</b>`;
-    b.onclick = () => renderSummaryModal(c.key);
+    b.onclick = () => renderSummarySheet(c.key);
     cardsEl.appendChild(b);
   });
 
@@ -1374,12 +2244,12 @@ function renderSummaryModal(filterType) {
       </div>
     `;
     row.onclick = () => {
-      closeModal("summaryModal");
+      closeSheet("summarySheet");
       selectedGroup = "전체";
       statusFilter = "ALL";
       searchKeyword = "";
       document.getElementById("searchInput").value = "";
-      document.querySelectorAll(".st-tab").forEach(b => b.classList.toggle("active", b.dataset.st === "ALL"));
+      document.querySelectorAll(".st-pill").forEach(b => b.classList.toggle("active", b.dataset.st === "ALL"));
       renderGroupChips();
       applyFilters(false, it.id);
     };
@@ -1389,10 +2259,15 @@ function renderSummaryModal(filterType) {
 
 function downloadUpdatedExcel(isFinal) {
   if (!currentSession) return;
-  let wb;
+  if (typeof XLSX === "undefined") {
+    showToast("⚠ 엑셀 내보내기 라이브러리 로딩 실패");
+    return;
+  }
+
+  let wb, ws;
   if (currentSession.rawBuffer) {
     wb = XLSX.read(currentSession.rawBuffer, { type: "array", cellStyles: true });
-    const ws = wb.Sheets[currentSession.sheetName];
+    ws = wb.Sheets[currentSession.sheetName];
     const { qty: cQty, note: cNote, location: cLoc } = currentSession.colMap;
 
     for (const it of currentSession.items) {
@@ -1427,7 +2302,7 @@ function downloadUpdatedExcel(isFinal) {
         it.modelName, it.detailName, finalQty, noteVal, (it.newLocation || "").trim()
       ]);
     }
-    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    ws = XLSX.utils.aoa_to_sheet(aoa);
     wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "재고 리스트");
   }
@@ -1436,7 +2311,7 @@ function downloadUpdatedExcel(isFinal) {
   const prefix = isFinal ? "재고조사완료" : "재고조사중간저장";
   const outName = `${todayStr()}_${prefix}_${baseName}.xlsx`;
   XLSX.writeFile(wb, outName);
-  showToast(`📥 ${outName} 저장됨`);
+  showToast(`📥 ${outName} 다운로드 시작`);
 }
 
 document.getElementById("btnExportMid").addEventListener("click", () => {
@@ -1451,54 +2326,96 @@ document.getElementById("btnCompleteAll").addEventListener("click", async () => 
     currentSession.status = "COMPLETED";
     currentSession.completedDate = todayStr();
     await dbPutSession(currentSession);
-    document.getElementById("sessionInfoText").textContent = `[완료(${currentSession.completedDate})] ${currentSession.originalFilename}`;
-    closeModal("summaryModal");
+    closeSheet("summarySheet");
     downloadUpdatedExcel(true);
   };
 
   if (rccnt > 0) {
-    showConfirmDialog(`'재확인 필요' 자재가 ${rccnt}개 있습니다. 그래도 최종 완료할까요?`, finalize);
+    showConfirmSheet(`'재확인' 표시된 자재가 ${rccnt}개 있습니다. 그래도 최종 완료하고 엑셀을 저장할까요?`, finalize, "최종 완료 확인", "#16a34a", "완료 및 저장");
     return;
   }
   if (uncnt > 0) {
-    showConfirmDialog(`미조사 자재가 ${uncnt}개 있습니다. 장부수량 그대로 유지하고 최종 완료할까요?`, finalize);
+    showConfirmSheet(`미조사 자재가 ${uncnt}개 있습니다. 장부수량 그대로 유지하고 최종 완료할까요?`, finalize, "최종 완료 확인", "#16a34a", "완료 및 저장");
     return;
   }
   await finalize();
 });
 
-// ============================================================================
-// 10. 과거 / 진행중 회차 목록
-// ============================================================================
-document.getElementById("btnHistory").addEventListener("click", async () => {
+async function renderHistoryList() {
   const list = await dbGetAllSessions();
   const box = document.getElementById("historyList");
   if (!list.length) {
-    box.innerHTML = "<p style='text-align:center; color:#64748b;'>저장된 기록이 없습니다.</p>";
-  } else {
-    box.innerHTML = "";
-    list.forEach(s => {
-      const div = document.createElement("div");
-      div.className = "list-row";
-      const st = s.status === "COMPLETED" ? `완료(${s.completedDate})` : "진행중";
-      div.innerHTML = `
+    box.innerHTML = "<div style='padding:16px; text-align:center; color:#64748b; font-size:13px;'>저장된 기록이 없습니다.</div>";
+    return;
+  }
+
+  box.innerHTML = "";
+  list.forEach(s => {
+    const isCurrent = currentSession && currentSession.id === s.id;
+    const card = document.createElement("div");
+    card.className = "hist-card" + (isCurrent ? " is-current" : "");
+    const st = s.status === "COMPLETED" ? `완료(${s.completedDate})` : "진행중";
+    const stColor = s.status === "COMPLETED" ? "#15803d" : "#2563eb";
+
+    card.innerHTML = `
+      <div class="hist-top">
         <div class="lr-main">
-          <div class="lr-name">${escapeHtml(s.title)}</div>
+          <div class="hist-title">${escapeHtml(s.title)}</div>
           <div class="lr-sub">시작일: ${escapeHtml(s.startDate)} | 총 ${s.items.length}개</div>
         </div>
-        <div class="lr-right">
-          <div class="lr-st" style="color:${s.status === 'COMPLETED' ? '#15803d' : '#2563eb'}">${escapeHtml(st)}</div>
+        <div class="hist-badges">
+          ${isCurrent ? `<span class="cur-tag">현재 열림</span>` : ""}
+          <span class="lr-st" style="color:${stColor}">${escapeHtml(st)}</span>
         </div>
-      `;
-      div.onclick = async () => {
-        const full = await dbGetSession(s.id);
-        closeModal("historyModal");
-        if (full) await loadSession(full);
-      };
-      box.appendChild(div);
+      </div>
+      <div class="hist-actions">
+        <button type="button" class="btn-hist-act btn-rename">✏️ 이름변경</button>
+        <button type="button" class="btn-hist-act btn-hist-del btn-delete">🗑️ 삭제</button>
+      </div>
+    `;
+
+    card.onclick = async () => {
+      const full = await dbGetSession(s.id);
+      closeSheet("openHistorySheet");
+      if (full) await loadSession(full);
+    };
+
+    card.querySelector(".btn-rename").addEventListener("click", (e) => {
+      e.stopPropagation();
+      openRenameModal(s);
     });
-  }
-  openModal("historyModal");
+
+    card.querySelector(".btn-delete").addEventListener("click", (e) => {
+      e.stopPropagation();
+      showConfirmSheet(
+        `'${s.title}' 기록을 삭제할까요?\n삭제 후에는 복구할 수 없습니다.`,
+        async () => {
+          await dbDeleteSession(s.id);
+          showToast("🗑️ 기록이 삭제되었습니다.");
+          const remaining = await dbGetAllSessions();
+          if (currentSession && currentSession.id === s.id) {
+            if (remaining.length > 0) {
+              const nextSess = remaining.find(x => x.status === "IN_PROGRESS") || remaining[0];
+              await loadSession(nextSess);
+            } else {
+              resetToWelcomeScreen();
+            }
+          }
+          await renderHistoryList();
+        },
+        "기록 삭제 확인",
+        "#dc2626",
+        "삭제하기"
+      );
+    });
+
+    box.appendChild(card);
+  });
+}
+
+document.getElementById("btnOpenMenu").addEventListener("click", async () => {
+  await renderHistoryList();
+  openSheet("openHistorySheet");
 });
 
 function escapeHtml(str) {
@@ -1507,6 +2424,7 @@ function escapeHtml(str) {
   }[m]));
 }
 
+// 앱 초기화 시 이전 작업 세션 자동 복원
 (async function init() {
   await openDB();
   const all = await dbGetAllSessions();
